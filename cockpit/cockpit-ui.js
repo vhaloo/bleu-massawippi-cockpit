@@ -1,8 +1,8 @@
-import { buildFeedbackWidget } from "./feedback-widget.mjs?v=20261112-b116";
-import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261112-b116";
-import { mediaPreviewRevision } from "./media-catalog.mjs?v=20261112-b116";
-import { observeLazyMediaPreviews, MEDIA_PREVIEW_PLACEHOLDER } from "./lazy-media-preview.mjs?v=20261112-b116";
-import { sharePointVideoMarkup, patchVideoGallery, setupSharePointVideos, setupSharePointVideoLifecycle } from "./sharepoint-video.mjs?v=20261112-b116";
+import { buildFeedbackWidget } from "./feedback-widget.mjs?v=20261130-b117";
+import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261130-b117";
+import { mediaPreviewRevision } from "./media-catalog.mjs?v=20261130-b117";
+import { observeLazyMediaPreviews, MEDIA_PREVIEW_PLACEHOLDER } from "./lazy-media-preview.mjs?v=20261130-b117";
+import { sharePointVideoMarkup, patchVideoGallery, setupSharePointVideos, setupSharePointVideoLifecycle } from "./sharepoint-video.mjs?v=20261130-b117";
 import {
   getClientState,
   waitForClientReady,
@@ -46,24 +46,24 @@ import {
   subscribeInternalProjectStates,
   setEditorialDecision,
   subscribeEditorialDecisions
-} from "./firebase-client.js?v=20261112-b116";
-import { createEventContextController } from "./event-context-data.js?v=20261112-b116";
-import { mergeEventWindow } from "./event-context-window.mjs?v=20261112-b116";
-import { clearPersonalActionItems, setupPersonalActionItems } from "./action-items-ui.js?v=20261112-b116";
-import { buildHealthWidget, clearHealthWidget } from "./client-health-ui.js?v=20261112-b116";
-import { startAdminLazyData, scheduleAdminLazyDataStop, clearAdminLazyData } from "./admin-lazy-data.js?v=20261112-b116";
-import { buildMediaChoiceModel, mediaAgreementPresentation, mediaImageChoicePresentation, mediaRightsNeedsConfirmation, mediaSelectionBlocked, synchronizeMediaInfoPanels, captureMediaDrafts, restoreMediaDrafts, renderMediaValidationPanel, openMediaValidationPanel, communicationsApprovalNeedsReview } from "./media-choice-ui.js?v=20261112-b116";
-import { workflowMarkup, renderWorkflowControls, actionTaskEmptyMarkup, actionTaskEstimate, actionTaskPriority, actionTaskShouldRemain, renderActionTaskCard, visibleActionTaskTarget, workflowSyncIsUsable } from "./task-progress-ui.js?v=20261112-b116";
-import { clearCompletedTaskHistory, completedTaskHistoryMarkup, invalidateCompletedTaskHistory, setupCompletedTaskHistory } from "./completed-task-history.js?v=20261112-b116";
-import { setupSectionNavigation } from "./section-navigation.js?v=20261112-b116";
-import { editorialRowsSignature, mergePostsWithScheduleRows } from "./publication-editor-schema.mjs?v=20261112-b116";
-import { destroyPublicationStudio, initPublicationStudio, refreshPublicationStudio } from "./editor-studio.js?v=20261112-b116";
-import { setupControlHints } from "./control-hints.js?v=20261112-b116";
-import { classifyMonthlyPostState, monthlyPostStates } from "./monthly-snapshot-state.js?v=20261112-b116";
-import { setInternalProjectArchiveVisibility, sortInternalProjectsByUrgency } from "./internal-project-order.js?v=20261112-b116";
-import { clearProjectCalendar, setupProjectCalendar } from "./project-calendar.js?v=20261112-b116";
-import { buildPostCalendarIcs, buildWeeklyCoordinationIcs, downloadCalendarFile, parsePlanDate, profileTaskLabel } from "./calendar-export-tools.js?v=20261112-b116";
-import { positionStrategyContextAtBottom } from "./content-layout.js?v=20261112-b116";
+} from "./firebase-client.js?v=20261130-b117";
+import { createEventContextController } from "./event-context-data.js?v=20261130-b117";
+import { mergeEventWindow } from "./event-context-window.mjs?v=20261130-b117";
+import { clearPersonalActionItems, setupPersonalActionItems } from "./action-items-ui.js?v=20261130-b117";
+import { buildHealthWidget, clearHealthWidget } from "./client-health-ui.js?v=20261130-b117";
+import { startAdminLazyData, scheduleAdminLazyDataStop, clearAdminLazyData } from "./admin-lazy-data.js?v=20261130-b117";
+import { buildMediaChoiceModel, mediaAgreementPresentation, mediaImageChoicePresentation, mediaRightsNeedsConfirmation, mediaSelectionBlocked, synchronizeMediaInfoPanels, captureMediaDrafts, restoreMediaDrafts, renderMediaValidationPanel, openMediaValidationPanel, communicationsApprovalNeedsReview } from "./media-choice-ui.js?v=20261130-b117";
+import { workflowMarkup, renderWorkflowControls, actionTaskEmptyMarkup, actionTaskEstimate, actionTaskPriority, actionTaskShouldRemain, renderActionTaskCard, visibleActionTaskTarget, workflowSyncIsUsable } from "./task-progress-ui.js?v=20261130-b117";
+import { clearCompletedTaskHistory, completedTaskHistoryMarkup, invalidateCompletedTaskHistory, setupCompletedTaskHistory } from "./completed-task-history.js?v=20261130-b117";
+import { setupSectionNavigation } from "./section-navigation.js?v=20261130-b117";
+import { editorialRowsSignature, mergePostsWithScheduleRows } from "./publication-editor-schema.mjs?v=20261130-b117";
+import { bindPublicationCopyGuard, destroyPublicationStudio, initPublicationStudio, refreshPublicationStudio } from "./editor-studio.js?v=20261130-b117";
+import { setupControlHints } from "./control-hints.js?v=20261130-b117";
+import { classifyMonthlyPostState, monthlyPostStates } from "./monthly-snapshot-state.js?v=20261130-b117";
+import { setInternalProjectArchiveVisibility, sortInternalProjectsByUrgency } from "./internal-project-order.js?v=20261130-b117";
+import { clearProjectCalendar, setupProjectCalendar } from "./project-calendar.js?v=20261130-b117";
+import { buildPostCalendarIcs, buildWeeklyCoordinationIcs, downloadCalendarFile, parsePlanDate, profileTaskLabel } from "./calendar-export-tools.js?v=20261130-b117";
+import { positionStrategyContextAtBottom } from "./content-layout.js?v=20261130-b117";
 
 const { configured, safeMode } = getClientState();
 const demoMode = new URLSearchParams(location.search).get("demo") === "1";
@@ -2583,6 +2583,7 @@ async function saveCardComment(card, quickTag = null) {
 }
 
 function enhanceCardEvents() {
+  bindPublicationCopyGuard(getPlanItem, toast);
   window.addEventListener("cockpit:event-context-request", (event) => {
     activateEventContext(event.detail?.eventId);
   });
@@ -2627,7 +2628,8 @@ function enhanceCardEvents() {
       card.dataset.textApprovalPending = 'true';
       ownTextButton.disabled = true;
       const approved = ownTextButton.dataset.communicationsTextApproval === 'true';
-      setCommunicationsTextApproval(card.dataset.itemId, getPlanItem(card)?.copy, approved, state.profile)
+      const planItem = getPlanItem(card);
+      setCommunicationsTextApproval(card.dataset.itemId, planItem?.copy, approved, state.profile, planItem)
         .then(() => toast(approved ? 'Texte approuvé de votre côté.' : 'Votre approbation du texte a été retirée.'))
         .catch(error => toast(error.message, true))
         .finally(() => { delete card.dataset.textApprovalPending; ownTextButton.disabled = false; });
@@ -2654,7 +2656,7 @@ function enhanceCardEvents() {
       const requestedStage = workflowButton.dataset.workflowStage;
       const isBack = workflowButton.dataset.workflowDirection === 'back';
       const requestedLabel = workflowButton.textContent.trim();
-      setWorkflowStage(card.dataset.itemId, requestedStage, state.profile)
+      setWorkflowStage(card.dataset.itemId, requestedStage, state.profile, getPlanItem(card))
         .then(async () => {
           const planItem = getPlanItem(card);
           ripple(workflowButton);
@@ -2860,8 +2862,6 @@ function enhanceCardEvents() {
       saveCardComment(card, tagButton.dataset.tag);
       return;
     }
-    const copyButton = event.target.closest(".copybtn");
-    if (copyButton) return;
   });
 
   document.addEventListener("change", (event) => {
@@ -3001,7 +3001,7 @@ async function applyProfile(profile) {
   syncCardAccess();
   workspaceV2?.destroy(); workspaceV2 = null;
   try {
-    const { setupInterfaceSwitch, setupWorkspaceV2 } = await import("./workspace-adapter.js?v=20261112-v2.35");
+    const { setupInterfaceSwitch, setupWorkspaceV2 } = await import("./workspace-adapter.js?v=20261130-v2.36");
     setupInterfaceSwitch(profile);
     workspaceV2 = await setupWorkspaceV2(profile, { state, enhanceCards, toast, mediaPreview: mediaPreviewUrl });
   } catch { toast("La V2 est indisponible; le cockpit classique reste actif.", true); }

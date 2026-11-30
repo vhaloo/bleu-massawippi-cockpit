@@ -5,6 +5,24 @@ const TEXT_LIMITS = Object.freeze({
   calendarLocation: 220, calendarCost: 500
 });
 
+export const SOCIAL_CAPTION_LIMIT = 2_200;
+export const isNewsletter = item => item?.templateId === "newsletter" || item?.editorial?.templateId === "newsletter";
+const frenchNumber = new Intl.NumberFormat("fr-CA");
+
+export function publicationCopyMeasure(copy, publication) {
+  // JS counts UTF-16 code units, so emojis never consume less than one unit.
+  const length = String(copy ?? "").length;
+  const limit = isNewsletter(publication) ? null : SOCIAL_CAPTION_LIMIT;
+  const excess = limit === null ? 0 : Math.max(0, length - limit);
+  return { length, limit, excess };
+}
+
+export function socialCaptionError(copy, publication) {
+  const {length, limit, excess} = publicationCopyMeasure(copy, publication);
+  if (!excess) return "";
+  return `Le texte pour Facebook et Instagram dépasse la limite (${frenchNumber.format(length)} / ${frenchNumber.format(limit)} caractères). Retirez ${frenchNumber.format(excess)} caractère${excess === 1 ? "" : "s"}.`;
+}
+
 export const PUBLICATION_TEMPLATES = Object.freeze({
   newsletter: { label: "Infolettre", theme: "Infolettre", tier: "Infolettre", format: "Infolettre bilingue illustrée", cta: "Lire l’infolettre" },
   educational: { label: "Capsule éducative", theme: "Éducation", tier: "Pilier", format: "Affiche éducative + légende bilingue", cta: "Découvrir et partager" },
@@ -70,13 +88,15 @@ export function validatePublicationDraft(input) {
   const errors = [];
   if (!cleanText(input?.title, TEXT_LIMITS.title)) errors.push("Le titre est obligatoire.");
   if (!validPublicationDate(input?.dateIso)) errors.push("La date doit être une date réelle au format AAAA-MM-JJ.");
-  for (const [key, maximum] of Object.entries(TEXT_LIMITS)) if (String(input?.[key] || "").length > maximum) errors.push(`Le champ ${key} dépasse ${maximum} caractères; le texte a été conservé.`);
+  for (const [key, maximum] of Object.entries(TEXT_LIMITS)) if (key !== "copy" && String(input?.[key] || "").length > maximum) errors.push(`Le champ ${key} dépasse ${maximum} caractères; le texte a été conservé.`);
   for (const key of ["tasksValentin", "tasksAnnie"]) {
     const values = Array.isArray(input?.[key]) ? input[key] : String(input?.[key] || "").split(/\r?\n/).filter(Boolean);
     if (values.length > 8 || values.some(value => String(value).length > 1000)) errors.push(`La liste ${key} dépasse huit tâches ou 1 000 caractères par tâche; aucune tâche n’a été supprimée.`);
   }
   if (!cleanText(input?.copy, TEXT_LIMITS.copy)) errors.push("Le texte de publication est obligatoire.");
-  if (String(input?.copy || "").length > TEXT_LIMITS.copy) errors.push("Le texte dépasse la limite permise.");
+  const captionError = socialCaptionError(input?.copy, input);
+  if (captionError) errors.push(captionError);
+  else if (String(input?.copy ?? "").length > TEXT_LIMITS.copy) errors.push("Le texte dépasse la limite permise.");
   if (String(input?.copy || "") && !/\bFR\s*[—-]/i.test(String(input.copy))) errors.push("La version française doit commencer par « FR — ».");
   if (String(input?.copy || "") && !/\bEN\s*[—-]/i.test(String(input.copy))) errors.push("La version anglaise doit commencer par « EN — ».");
   const duration = Number(input?.calendarDurationMinutes || 60);
@@ -127,6 +147,8 @@ export function normalizePublicationDraft(input = {}, { startDateIso = input.dat
 
 export function schedulePayloadFromDraft(draft, current = {}) {
   const normalized = normalizePublicationDraft(draft, { existing: current });
+  const captionError = socialCaptionError(normalized.copy, normalized);
+  if (captionError) throw new Error(captionError);
   const currentEditorial = current.editorial && typeof current.editorial === "object" ? current.editorial : {};
   return {
     title: normalized.title,

@@ -1,11 +1,12 @@
-import { SPACES, WORKSPACE_VERSION, isNewsletter, publicationChannelLabel, publicationTheme, publicationThemeSummary, escapeHtml as esc, routeHash, parseRoute, prettyDate, todayKey, isPastDate, monthDays, shiftMonth, filterPublications, publicationState, publicationProgress, publicationRoleProgress, safeLink, workspaceIcon as icon, topicIcon, publicationNeighbours, previewCandidates, interfaceUrl } from "./workspace-model.mjs?v=20261112-v2.35";
-import { pendingAnnieRequests } from "./annie-requests.mjs?v=20261112-v2.35";
-import { groupProjects, PROJECT_GROUPINGS, projectType, projectTheme } from "./project-list-model.mjs?v=20261112-v2.35";
+import { SPACES, WORKSPACE_VERSION, isNewsletter, publicationChannelLabel, publicationTheme, publicationThemeSummary, escapeHtml as esc, routeHash, parseRoute, prettyDate, todayKey, isPastDate, monthDays, shiftMonth, filterPublications, publicationState, publicationProgress, publicationRoleProgress, safeLink, workspaceIcon as icon, topicIcon, publicationNeighbours, previewCandidates, interfaceUrl } from "./workspace-model.mjs?v=20261130-v2.36";
+import { publicationCopyMeasure } from "./publication-editor-schema.mjs?v=20261130-b117";
+import { pendingAnnieRequests } from "./annie-requests.mjs?v=20261130-v2.36";
+import { groupProjects, PROJECT_GROUPINGS, projectType, projectTheme } from "./project-list-model.mjs?v=20261130-v2.36";
 
 import { mountPhilanthropy } from "./philanthropy-ui.mjs?v=20261113-visual4";
-import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261112-b116";
-import { mediaPreviewRevision } from "./media-catalog.mjs?v=20261112-b116";
-import { MEDIA_PREVIEW_PLACEHOLDER } from "./lazy-media-preview.mjs?v=20261112-b116";
+import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261130-b117";
+import { mediaPreviewRevision } from "./media-catalog.mjs?v=20261130-b117";
+import { MEDIA_PREVIEW_PLACEHOLDER } from "./lazy-media-preview.mjs?v=20261130-b117";
 
 /** Default presentation adapter. Existing DOM controls remain the only writers. */
 export function mountWorkspace(api) {
@@ -205,10 +206,15 @@ export function mountWorkspace(api) {
     const more = details("Brief, options, avis rapides et informations complémentaires", "v2-more");
     move(card.querySelector(".post-foot"), more); move(brief, more); move(controls, more);
     body.append(confirmations, reading, gallery, decision, conversation, more); card.append(body);
-    const copyValue = api.getPosts?.().find(p => p.id === card.dataset.itemId)?.copy || copy.textContent;
-    const newsletter = isNewsletter(api.getPosts?.().find(p => p.id === card.dataset.itemId));
-    const count = doc.createElement("p"); count.className = "v2-copy-count"; count.textContent = newsletter ? `${copyValue.length.toLocaleString("fr-CA")} caractères · infolettre bilingue · prévue au calendrier, aucun envoi automatique` : `${copyValue.length.toLocaleString("fr-CA")} / 2 200 caractères · texte bilingue complet`;
-    if (!newsletter && copyValue.length > 2200) count.dataset.warning = "true"; reading.append(count);
+    const post = api.getPosts?.().find(p => p.id === card.dataset.itemId);
+    const {length, limit, excess} = publicationCopyMeasure(post?.copy ?? copy.textContent, post);
+    const count = doc.createElement("p");
+    count.className = "v2-copy-count";
+    count.textContent = limit === null
+      ? `${length.toLocaleString("fr-CA")} caractères · infolettre bilingue · prévue au calendrier, aucun envoi automatique`
+      : `${length.toLocaleString("fr-CA")} / ${limit.toLocaleString("fr-CA")} caractères · texte bilingue complet${excess ? " · copie bloquée" : ""}`;
+    if (excess) count.dataset.warning = "true";
+    reading.append(count);
     if (api.profile.role === "admin" && api.openStudio) { const button = doc.createElement("button"); button.type = "button"; button.dataset.v2Edit = ""; button.textContent = "Modifier dans le Studio"; button.title = "Ouvrir cette publication dans l’éditeur. Aucun changement n’est effectué avant l’enregistrement."; reading.querySelector(".v2-section-label").append(button); }
     card.querySelectorAll(".cockpit-workflow-help").forEach(n => { n.open = false; });
   }

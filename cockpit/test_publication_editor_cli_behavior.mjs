@@ -42,6 +42,17 @@ await check("simulation et application bloquent tous les états terminés sans �
     assert.equal(db.writes.length, 0);
   }
 });
+await check("le texte social au-delà du plafond est refusé par le CLI avant toute écriture", async () => {
+  const prefix = "FR — Texte bilingue\n\nEN — ";
+  const atLimit = prefix + "x".repeat(2_200 - prefix.length);
+  for (const apply of [false, true]) {
+    const db = database(initial());
+    await assert.rejects(saveDraft(db, { ...draft, copy: atLimit + "🌿" }, args(apply), "test"), /Retirez 2 caractères/);
+    assert.equal(db.writes.length, 0);
+    await saveDraft(db, { ...draft, copy: atLimit }, args(apply), "test");
+    assert.equal(db.writes.length, apply ? 2 : 0);
+  }
+});
 await check("les anciens drapeaux de fin de publication sont également protégés", async () => {
   for (const schedule of [{ scheduled: true }, { published: true }, { completed: true }, { status: "done" }]) {
     const db = database(initial({}, schedule));

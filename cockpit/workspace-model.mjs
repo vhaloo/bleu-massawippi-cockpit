@@ -1,5 +1,8 @@
+import { isNewsletter } from "./publication-editor-schema.mjs?v=20261130-b117";
+export { isNewsletter };
+
 /** Pure presentation model. Never changes a date, approval, or source object. */
-export const WORKSPACE_VERSION = "20261112-v2.35";
+export const WORKSPACE_VERSION = "20261130-v2.36";
 export const SPACES = Object.freeze({
   accueil: { label: "À faire", icon: "decisions", title: "Un peu de clarté pour avancer.", description: "Vos décisions, les nouveautés et le travail qui vous attend." },
   publications: { label: "Publications", icon: "publications", title: "Les mots et les images du lac.", description: "Le calendrier des réseaux sociaux et des infolettres, les propositions et leur historique." },
@@ -182,7 +185,6 @@ export function safeLink(value) {
 }
 export function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
-export const isNewsletter = item => item?.templateId === "newsletter" || item?.editorial?.templateId === "newsletter";
 export const publicationChannelLabel = item => isNewsletter(item) ? "Infolettre" : "Réseaux sociaux";
 
 // Editorial subjects are display metadata. They never supply a validation.

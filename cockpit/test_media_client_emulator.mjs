@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
 import * as sdk from 'firebase/firestore';
 import {mediaSelectionBlocked} from './media-choice-ui.js';
+import {socialCaptionError} from './publication-editor-schema.mjs';
 
 const source = await fs.readFile(new URL('./firebase-client.js', import.meta.url), 'utf8');
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8187').split(':');
 const environment = await initializeTestEnvironment({projectId:'cockpit-media-decision-test', firestore:{host,port:Number(port),rules:await fs.readFile(new URL('./firestore.rules',import.meta.url),'utf8')}});
 const profile = role => ({uid:`client-${role}`,role,displayLabel:role==='admin'?'Communications test':'Direction test'});
 const client = role => {
-  const context = {...sdk,db:environment.authenticatedContext(profile(role).uid).firestore(),crypto:globalThis.crypto,mediaSelectionBlocked,requireWritable:()=>{},recordConfirmedWrites:()=>{}};
+  const context = {...sdk,db:environment.authenticatedContext(profile(role).uid).firestore(),crypto:globalThis.crypto,mediaSelectionBlocked,socialCaptionError,requireWritable:()=>{},recordConfirmedWrites:()=>{}};
   const part=(from,to)=>source.slice(source.indexOf(from),source.indexOf(to,source.indexOf(from))).replaceAll('export async function','async function').replaceAll('export function','function');
   const code=part('function changeArchiveEntry(', '\nexport ') + '\n' + part('const workflowStages =', '\nexport function subscribeWorkflowStates') + '\n' + part('const MAX_MEDIA_CHOICES', '\nexport function subscribeMediaDecisions');
   return {...context,...new Function(...Object.keys(context),code+'\nreturn {setMediaDecision,setWorkflowStage,setCommunicationsTextApproval,setCompletionOverride};')(...Object.values(context))};
@@ -27,6 +28,34 @@ const decision=async()=> (await sdk.getDoc(sdk.doc(admin.db,'mediaDecisions','cl
 const stage=async()=> (await sdk.getDoc(sdk.doc(admin.db,'workflowStates','client-sept10'))).data().stage;
 try {
   await seed('content_review');
+  const captionId = 'client-caption-length';
+  const socialCopy = "FR — " + "x".repeat(2_180) + "\nEN — A caption.";
+  assert.equal(socialCopy.length, 2_201);
+  const seedCaption = (copy, templateId) => environment.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await sdk.setDoc(sdk.doc(db, 'scheduleItems', captionId), {editorial:{copy,templateId}});
+    await sdk.setDoc(sdk.doc(db, 'workflowStates', captionId), {
+      eventId:captionId,stage:'content_review',updatedAt:sdk.Timestamp.now(),
+      updatedBy:profile('admin').uid,updatedByLabel:profile('admin').displayLabel
+    });
+  });
+  await seedCaption(socialCopy, 'blank');
+  // The saved caption takes precedence if a stale screen passes a shorter copy.
+  await assert.rejects(() => admin.setCommunicationsTextApproval(captionId, 'Version courte', true, profile('admin')), /Retirez 1 caractère/);
+  await assert.rejects(() => director.setWorkflowStage(captionId, 'content_approved', profile('director')), /Retirez 1 caractère/);
+  const captionWorkflow = sdk.doc(admin.db, 'workflowStates', captionId);
+  assert.equal((await sdk.getDoc(captionWorkflow)).data().stage, 'content_review');
+  assert.equal((await sdk.getDoc(captionWorkflow)).data().communicationsTextApproval, undefined);
+  const atLimit = socialCopy.slice(0, -1);
+  await seedCaption(atLimit, 'blank');
+  await admin.setCommunicationsTextApproval(captionId, atLimit, true, profile('admin'));
+  await director.setWorkflowStage(captionId, 'content_approved', profile('director'));
+  assert.equal((await sdk.getDoc(captionWorkflow)).data().stage, 'content_approved');
+  await seedCaption(socialCopy, 'newsletter');
+  await admin.setCommunicationsTextApproval(captionId, socialCopy, true, profile('admin'));
+  await director.setWorkflowStage(captionId, 'content_approved', profile('director'));
+  assert.equal((await sdk.getDoc(captionWorkflow)).data().stage, 'content_approved');
+  count += 6;
   await admin.setCommunicationsTextApproval('client-sept10','Version relue FR / EN',true,profile('admin'));
   const workflowRef=sdk.doc(admin.db,'workflowStates','client-sept10');
   const ownBefore=(await sdk.getDoc(workflowRef)).data().communicationsTextApproval;

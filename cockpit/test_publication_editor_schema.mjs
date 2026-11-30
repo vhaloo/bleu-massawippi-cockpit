@@ -4,9 +4,12 @@ import {
   mergePostsWithScheduleRows,
   normalizeCalendarWeeks,
   normalizePublicationDraft,
+  publicationCopyMeasure,
   publicationIdFrom,
   resolvePublicationId,
   schedulePayloadFromDraft,
+  socialCaptionError,
+  SOCIAL_CAPTION_LIMIT,
   uniquePublicationId,
   validatePublicationDraft,
   weekForDate
@@ -88,7 +91,25 @@ assert.equal(normalizeCalendarWeeks([
 assert.ok(validatePublicationDraft({ title: "", dateIso: "12 août", copy: "" }).length >= 3);
 assert.ok(validatePublicationDraft({ ...draft, copy: "x".repeat(10001) }).some((message) => /dépasse/.test(message)));
 
-console.log("✓ schéma d’édition : normalisation, calendrier, fusion et validations");
+const start = "FR — La rive 🌿\n\n";
+const end = "\n\n=========================================\n\nEN — A living shore. #Massawippi\nhttps://example.org/";
+const fullCaption = start + "a".repeat(SOCIAL_CAPTION_LIMIT - (start + end).length) + end;
+for (const copy of [fullCaption.slice(0, -1), fullCaption]) {
+  assert.deepEqual(validatePublicationDraft({ ...draft, copy }), []);
+  assert.equal(schedulePayloadFromDraft({ ...draft, copy }).editorial.copy, copy);
+}
+const overflow = fullCaption + "a";
+assert.deepEqual(publicationCopyMeasure(overflow, draft), { length: 2_201, limit: 2_200, excess: 1 });
+assert.match(socialCaptionError(overflow, draft), /Retirez 1 caractère\./);
+assert.deepEqual(validatePublicationDraft({ ...draft, copy: overflow }), [socialCaptionError(overflow, draft)]);
+assert.throws(() => schedulePayloadFromDraft({ ...draft, copy: overflow }), /Facebook et Instagram/);
+assert.equal(normalizePublicationDraft({ ...draft, copy: overflow }).copy, overflow);
+assert.equal(overflow.length, [...overflow].length + 1, "Le caractère hors BMP est compté avec prudence.");
+assert.deepEqual(validatePublicationDraft({ ...draft, templateId: "newsletter", copy: overflow }), []);
+assert.equal(publicationCopyMeasure(overflow, { editorial: { templateId: "newsletter" } }).limit, null);
+assert.ok(validatePublicationDraft({ ...draft, templateId: "newsletter", copy: overflow.repeat(5) }).some(message => /dépasse/.test(message)));
+
+console.log("✓ schéma d’édition : normalisation, calendrier, fusion et limite sociale de 2 200 caractères");
 const tooLong = normalizePublicationDraft({ title: "Titre", dateIso:"2026-02-30", copy: "FR — " + "x".repeat(10020) + "\nEN — Text", tasksValentin:Array.from({length:9},(_,i)=>"Tâche "+i) });
 assert.equal(tooLong.tasksValentin.length,9,"La normalisation doit conserver toutes les tâches.");
 assert.ok(tooLong.copy.length>10000,"La normalisation ne doit pas tronquer un texte.");

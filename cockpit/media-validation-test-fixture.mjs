@@ -4,6 +4,7 @@ import * as videoUI from './sharepoint-video.mjs';
 import {safeInlineMediaPreview} from './inline-media-preview.mjs';
 import {mediaPreviewRevision} from './media-catalog.mjs';
 import {workflowMarkup,renderWorkflowControls} from './task-progress-ui.js';
+import {socialCaptionError} from './publication-editor-schema.mjs';
 export function installMediaValidationFixture({document,window,source,clientSource,role='admin',afterRender=()=>{}, taskError=false}) {
   const profile={uid:`test-${role}`,role,displayLabel:role==='admin'?'Communications test':'Direction test'};
   const eventId='test-first',mediaId='test-photo-current';
@@ -29,6 +30,8 @@ export function installMediaValidationFixture({document,window,source,clientSour
   };
   const part=(text,from,to)=>text.slice(text.indexOf(from),text.indexOf(to,text.indexOf(from))).replaceAll('export async function','async function').replaceAll('export function','function');
   const code=part(clientSource,'function changeArchiveEntry(','\nexport ')+'\n'+part(clientSource,'const workflowStages =','\nexport function subscribeWorkflowStates')+'\n'+part(clientSource,'const MAX_MEDIA_CHOICES','\nexport function subscribeMediaDecisions')+'\n'+part(source,'function renderMediaForCard(','\nfunction setupMediaNavigation(')+'\n'+part(source,'function renderWorkflow(','\nfunction renderCommentThread(')+'\n'+part(source,'function enhanceCardEvents(','\nfunction clearPrivateContent(');
+  env.socialCaptionError = socialCaptionError;
+  env.bindPublicationCopyGuard = () => {};
   const actual=new Function(...Object.keys(env),code+'\nreturn {renderWorkflow,renderMediaForCard,enhanceCardEvents};')(...Object.values(env));
   function rerender(){actual.renderMediaForCard(card);actual.renderWorkflow(card);afterRender();}
   actual.enhanceCardEvents();rerender();
