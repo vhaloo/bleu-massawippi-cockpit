@@ -1,10 +1,10 @@
 import { prioritySection, priorityText, assertPriorityWrite } from './philanthropy-priorities.mjs?v=20261112-priority1';
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
-import {createReadDiagnostics} from './read-diagnostics.mjs?v=20261112-b116';
-import {createContentStore, createVersionedContentReader} from './versioned-content.mjs?v=20261112-b116';
-import { mediaSelectionBlocked } from "./media-choice-ui.js?v=20261112-b116";
-import { CACHE_PREFERENCE_KEY, readCachePreference, wantsPersistentCache, readAuthCacheRecovery, prepareAuthCacheRecovery, clearAuthCacheRecovery } from "./cache-policy.mjs?v=20261112-b116";
-import { ANNIE_UID, REQUEST_PAGE_SIZE } from "./annie-requests.mjs?v=20261112-v2.35";
+import {createReadDiagnostics} from './read-diagnostics.mjs?v=20261130-b117';
+import {createContentStore, createVersionedContentReader} from './versioned-content.mjs?v=20261130-b117';
+import { mediaSelectionBlocked } from "./media-choice-ui.js?v=20261130-b117";
+import { CACHE_PREFERENCE_KEY, readCachePreference, wantsPersistentCache, readAuthCacheRecovery, prepareAuthCacheRecovery, clearAuthCacheRecovery } from "./cache-policy.mjs?v=20261130-b117";
+import { ANNIE_UID, REQUEST_PAGE_SIZE } from "./annie-requests.mjs?v=20261130-v2.36";
 import {
   getAuth,
   setPersistence,
@@ -45,14 +45,14 @@ import {
   serverTimestamp,
   Timestamp
 } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
-import { normalizePublicationDraft, schedulePayloadFromDraft, validatePublicationDraft } from "./publication-editor-schema.mjs?v=20261112-b116";
-import { assertPublicationNotCompleted } from "./editorial-cycle-guard.mjs?v=20261112-b116";
-import { observePaginatedSchedule } from "./paginated-schedule.mjs?v=20261112-b116";
-import { observeAuthProfiles } from "./auth-profile-session.mjs?v=20261112-b116";
-import { normalizeProjectCalendarEvent, normalizeProjectEventProposal } from "./project-calendar-model.mjs?v=20261112-b116";
-import { mediaCatalogQuery, mediaCatalogMarker, mediaPreviewRevision, mediaCatalogCache, clearMediaCatalogCache, observeMediaCatalog, decodeFirestoreValue } from "./media-catalog.mjs?v=20261112-b116";
-import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261112-b116";
-import { INFRASTRUCTURE_ADMIN_UID, INFRASTRUCTURE_DOCUMENT } from "./infrastructure-model.mjs?v=20261112-b116";
+import { normalizePublicationDraft, schedulePayloadFromDraft, socialCaptionError, validatePublicationDraft } from "./publication-editor-schema.mjs?v=20261130-b117";
+import { assertPublicationNotCompleted } from "./editorial-cycle-guard.mjs?v=20261130-b117";
+import { observePaginatedSchedule } from "./paginated-schedule.mjs?v=20261130-b117";
+import { observeAuthProfiles } from "./auth-profile-session.mjs?v=20261130-b117";
+import { normalizeProjectCalendarEvent, normalizeProjectEventProposal } from "./project-calendar-model.mjs?v=20261130-b117";
+import { mediaCatalogQuery, mediaCatalogMarker, mediaPreviewRevision, mediaCatalogCache, clearMediaCatalogCache, observeMediaCatalog, decodeFirestoreValue } from "./media-catalog.mjs?v=20261130-b117";
+import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261130-b117";
+import { INFRASTRUCTURE_ADMIN_UID, INFRASTRUCTURE_DOCUMENT } from "./infrastructure-model.mjs?v=20261130-b117";
 const config = globalThis.COCKPIT_FIREBASE_CONFIG || {};
 const required = ["apiKey", "authDomain", "projectId", "messagingSenderId", "appId"];
 const roles = new Set(["director", "admin", "viewer"]);
@@ -746,7 +746,7 @@ const workflowStages = new Set(["proposal", "content_review", "changes_requested
 const contentApprovedWorkflowStages = new Set(["content_approved", "media_in_progress", "media_review", "media_changes_requested", "final_approved", "scheduled", "published"]);
 
 // L'avis des communications ne signe jamais l'approbation de la direction.
-export async function setCommunicationsTextApproval(eventId, copy, approved, profile) {
+export async function setCommunicationsTextApproval(eventId, copy, approved, profile, publication = null) {
   requireWritable();
   if (profile?.role !== "admin") throw new Error("Chaque rôle conserve sa propre approbation.");
   const text = String(copy || "").trim();
@@ -756,6 +756,12 @@ export async function setCommunicationsTextApproval(eventId, copy, approved, pro
   await runTransaction(db, async transaction => {
     const snapshot = await transaction.get(reference);
     const before = snapshot.exists() ? snapshot.data() : {stage:"proposal"};
+    if (approved) {
+      const schedule = (await transaction.get(doc(db, "scheduleItems", eventId))).data();
+      const format = schedule?.editorial ? schedule : publication;
+      const error = socialCaptionError(text, format) || socialCaptionError(schedule?.editorial?.copy, format);
+      if (error) throw new Error(error);
+    }
     const actorLabel = String(profile.displayLabel || "Communications").slice(0, 120);
     const approval = {approved:Boolean(approved), copy:text, actorUid:profile.uid, actorLabel, decidedAt:serverTimestamp()};
     transaction.set(reference, {eventId, stage:before.stage, communicationsTextApproval:approval, updatedAt:serverTimestamp(), updatedBy:profile.uid, updatedByLabel:actorLabel}, {merge:true});
@@ -764,7 +770,7 @@ export async function setCommunicationsTextApproval(eventId, copy, approved, pro
   recordConfirmedWrites(2);
 }
 
-export async function setWorkflowStage(eventId, stage, profile) {
+export async function setWorkflowStage(eventId, stage, profile, publication = null) {
   requireWritable();
   if (!profile || !["director", "admin"].includes(profile.role)) throw new Error("Ce compte ne peut pas modifier le cycle de validation.");
   if (!/^[a-z0-9-]{3,80}$/i.test(String(eventId || "")) || !workflowStages.has(stage)) throw new Error("Étape de validation invalide.");
@@ -790,6 +796,11 @@ export async function setWorkflowStage(eventId, stage, profile) {
     }
     if (["scheduled", "published"].includes(stage) && !["final_approved", "scheduled", "published"].includes(before.stage)) {
       throw new Error("Le texte et le média doivent être approuvés avant de terminer la publication.");
+    }
+    if (stage === "content_approved" || stage === "scheduled") {
+      const schedule = (await transaction.get(doc(db, "scheduleItems", eventId))).data();
+      const error = socialCaptionError(schedule?.editorial?.copy ?? publication?.copy, schedule?.editorial ? schedule : publication);
+      if (error) throw new Error(error);
     }
 
     let nextStage = stage;

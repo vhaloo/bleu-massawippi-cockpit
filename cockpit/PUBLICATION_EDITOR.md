@@ -19,7 +19,7 @@ Le Studio est une couche d’édition structurée réservée au compte des commu
 2. Cliquer sur **✎ Studio** dans la barre de session.
 3. Choisir une publication ou un modèle.
 4. Saisir la date et le titre : l’identifiant unique se construit automatiquement sous la forme `pub-AAAAMMJJ-titre`, avec un suffixe (`-2`, `-3`, etc.) seulement si nécessaire.
-5. Vérifier le texte bilingue, le visuel prévu et les responsabilités.
+5. Vérifier le texte bilingue, le visuel prévu et les responsabilités. Pour Facebook et Instagram, le compteur mesure la légende complète, français, anglais, sauts de ligne, séparateur, mots-clics et liens compris. Au-delà de 2 200 caractères, le texte est conservé à l’écran et l’enregistrement, la validation du texte et la copie depuis la fiche sont bloqués. Les infolettres gardent leur limite propre de 10 000 caractères.
 6. Cliquer sur **✓ Enregistrer dans le cockpit**.
 
 Après le premier enregistrement, l’identifiant reste stable même si le titre ou la date change. **Dupliquer** conserve la publication source comme origine et crée automatiquement un nouvel identifiant disponible. **Classer** masque éditorialement le contenu sans supprimer ses données. **Historique** permet de restaurer une ancienne version en créant une révision supplémentaire.

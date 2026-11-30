@@ -1,9 +1,9 @@
-import { parsePlanDate } from "./calendar-export-tools.js?v=20261112-b116";
-import { fetchPublicationHistoryPage, subscribeAnnieRequestSource, fetchPhilanthropyDashboard, fetchPhilanthropyPriorities, setPhilanthropyPriority, fetchPhilanthropyMembers, fetchPhilanthropyTrackingState, setOpportunityStage } from "./firebase-client.js?v=20261112-b116";
-import { watchAnnieRequests } from "./annie-requests.mjs?v=20261112-v2.35";
-import { openPublicationStudio } from "./editor-studio.js?v=20261112-b116";
-import { interfaceUrl, preferredInterface } from "./workspace-model.mjs?v=20261112-v2.35";
-import { mountAccountMenu } from "./account-menu.mjs?v=20261112-b116";
+import { parsePlanDate } from "./calendar-export-tools.js?v=20261130-b117";
+import { fetchPublicationHistoryPage, subscribeAnnieRequestSource, fetchPhilanthropyDashboard, fetchPhilanthropyPriorities, setPhilanthropyPriority, fetchPhilanthropyMembers, fetchPhilanthropyTrackingState, setOpportunityStage } from "./firebase-client.js?v=20261130-b117";
+import { watchAnnieRequests } from "./annie-requests.mjs?v=20261130-v2.36";
+import { openPublicationStudio } from "./editor-studio.js?v=20261130-b117";
+import { interfaceUrl, preferredInterface } from "./workspace-model.mjs?v=20261130-v2.36";
+import { mountAccountMenu } from "./account-menu.mjs?v=20261130-b117";
 
 let accountMenu = null;
 
@@ -39,7 +39,7 @@ export async function setupWorkspaceV2(profile, { state, enhanceCards, toast, me
   try {
     const entry = interfaceUrl(location.href, "v2", (globalThis.posts || []).map(post => post.id));
     if (entry !== location.href) history.replaceState(history.state, "", entry);
-    const { mountWorkspace } = await import("./workspace-v2.js?v=20261112-v2.35");
+    const { mountWorkspace } = await import("./workspace-v2.js?v=20261130-v2.36");
     return mountWorkspace({
       profile,
       watchAnnieRequests: onUpdate => watchAnnieRequests({ subscribe: subscribeAnnieRequestSource, onUpdate }),
