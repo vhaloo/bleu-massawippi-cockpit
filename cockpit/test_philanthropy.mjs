@@ -25,7 +25,12 @@ check('chaque démarche mène à un vrai dossier et à des pièces identifiées'
 check('export CSV neutralise les formules textuelles et préserve les montants',()=>{const text=csv([{title:'=2+2',value:-5}], [{key:'title',label:'Titre'},{key:'value',label:'Montant'}]);assert(text.includes('"\'=2+2"'));assert(text.includes('"-5"'));});
 const {document,window}=parseHTML('<html><body><section id="root"></section></body></html>');
 const root=document.querySelector('#root'),stages=new Map();let reads=0,writes=0;
-const data=philanthropyFixture(),before=JSON.stringify(data);
+const data=philanthropyFixture();
+const demo=data.programs[0];
+data.programs.push({...demo,id:'undated',title:'Sans date',deadline:undefined},
+ {...demo,id:'earlier',title:'Avant',deadline:'2026-12-10'},
+ {...demo,id:'later',title:'Plus tard',deadline:'2027-01-15'});
+const before=JSON.stringify(data);
 const widget=mountPhilanthropy({root,window,profile:{role:'admin'},api:{loadPhilanthropy:async()=>{reads++;return data;},getProjectState:id=>stages.get(id),savePhilanthropyStage:async(id,stage)=>{writes++;stages.set(id,{stage});}}});
 widget.show('ensemble');await settle();
 check('première entrée : un chargement privé et aucun écrit',()=>{assert.equal(reads,1);assert.equal(writes,0);assert(root.textContent.includes('Dons de démonstration'));});
@@ -43,16 +48,31 @@ widget.show('ensemble');
 check('orientation visuelle distingue appuis, stratégies et démarches',()=>{assert.equal(root.querySelectorAll('.phi-pathway').length,3);assert(root.querySelector('.phi-brand'));assert(root.querySelector('.phi-lake-photo img'));});
 widget.show('programmes');
 check('toutes les occasions sont accessibles avant filtrage',()=>assert.equal(root.querySelectorAll('[data-phi-program]').length,data.programs.length));
+const programIds=()=>[...root.querySelectorAll('[data-phi-program]')].map(node=>node.dataset.phiProgram);
+const chronological=['earlier','demo','later','undated'];
+const programSort=()=>root.querySelector('[data-phi-filter=programs][data-phi-key=sort]');
+const chooseOriginal=()=>{
+ for(const option of programSort().querySelectorAll('option'))option.removeAttribute('selected');
+ programSort().querySelector('[value=original]').setAttribute('selected','');
+ programSort().dispatchEvent(new window.Event('change',{bubbles:true}));
+};
+check('tri par date limite au chargement, sans date en dernier',()=>{
+ assert.equal(programSort().value,'deadline');assert.deepEqual(programIds(),chronological);
+ chooseOriginal();assert.deepEqual(programIds(),['demo','undated','earlier','later']);
+});
 const programSearch=root.querySelector('[data-phi-filter=programs][data-phi-key=search]');programSearch.value='aucun-programme-de-ce-nom';programSearch.dispatchEvent(new window.Event('input',{bubbles:true}));
 check('zéro résultat explicite, données et lecture privée préservées',()=>{assert.equal(root.querySelectorAll('[data-phi-program]').length,0);assert(root.textContent.includes('Aucune occasion'));assert.equal(reads,1);assert.equal(writes,0);assert.equal(JSON.stringify(data),before);});
 root.querySelector('[data-phi-clear-programs]').click();
 check('réinitialiser rétablit toutes les occasions sans nouvelle lecture',()=>{assert.equal(root.querySelectorAll('[data-phi-program]').length,data.programs.length);assert.equal(reads,1);});
 
+check('tout afficher restaure le tri par date limite',()=>{
+ assert.equal(programSort().value,'deadline');assert.deepEqual(programIds(),chronological);
+});
 let exportedBlob;const originalCreate=URL.createObjectURL,originalRevoke=URL.revokeObjectURL;
 URL.createObjectURL=blob=>{exportedBlob=blob;return 'blob:synthetic-test'};URL.revokeObjectURL=()=>{};
 root.querySelector('[data-phi-export="programs"]').click();await settle();
 const opportunityCSV=await exportedBlob.text();URL.createObjectURL=originalCreate;URL.revokeObjectURL=originalRevoke;
-check('export des occasions : sources, exclusions et pièces conservées sans écriture',()=>{assert(opportunityCSV.includes('Programme de démonstration'));assert(opportunityCSV.includes('Dépenses sans lien.'));assert(opportunityCSV.includes('Budget documenté.'));assert.equal(reads,1);assert.equal(writes,0);});
+check('export des occasions : sources, exclusions et pièces conservées sans écriture',()=>{assert(opportunityCSV.indexOf('Avant')<opportunityCSV.indexOf('Programme de'));assert(opportunityCSV.indexOf('Plus tard')<opportunityCSV.indexOf('Sans date'));assert(opportunityCSV.includes('Programme de démonstration'));assert(opportunityCSV.includes('Dépenses sans lien.'));assert(opportunityCSV.includes('Budget documenté.'));assert.equal(reads,1);assert.equal(writes,0);});
 check('programme : critères, exclusions, calendrier et documents restent reliés',()=>{assert(root.textContent.includes('Dépenses sans lien.'));assert(root.textContent.includes('Budget documenté.'));assert(root.querySelector('a[href="#/projets/demo-programme"]'));assert(root.querySelector('a[href="https://example.org/budget.pdf"]'));});
 widget.show('documents');
 check('chaque document a sa couverture et son usage sans requête d’image',()=>{assert.equal(root.querySelectorAll('.phi-document-art').length,2);assert.equal(root.querySelectorAll('img').length,0);assert(root.textContent.includes('Excel Web'));assert(root.textContent.includes('Lire les coûts.'));});

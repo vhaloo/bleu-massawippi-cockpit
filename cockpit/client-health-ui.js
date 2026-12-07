@@ -5,9 +5,9 @@ import {
   setPersistentCachePreference,
   requestSafeMode,
   forgetThisDevice
-} from "./firebase-client.js?v=20261130-b117";
-import { subscribeAdminInfrastructure, refreshAdminInfrastructure } from "./firebase-client.js?v=20261130-b117";
-import { mountInfrastructure } from "./infrastructure-ui.mjs?v=20261130-b117";
+} from "./firebase-client.js?v=20261207-b118";
+import { subscribeAdminInfrastructure, refreshAdminInfrastructure } from "./firebase-client.js?v=20261207-b118";
+import { mountInfrastructure } from "./infrastructure-ui.mjs?v=20261207-b118";
 
 let unsubscribeDiagnostics = null;
 let infrastructure = null;

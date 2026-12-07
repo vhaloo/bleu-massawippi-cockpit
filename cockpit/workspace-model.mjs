@@ -1,4 +1,4 @@
-import { isNewsletter } from "./publication-editor-schema.mjs?v=20261130-b117";
+import { isNewsletter } from "./publication-editor-schema.mjs?v=20261207-b118";
 export { isNewsletter };
 
 /** Pure presentation model. Never changes a date, approval, or source object. */
