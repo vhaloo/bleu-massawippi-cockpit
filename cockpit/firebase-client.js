@@ -1,9 +1,9 @@
 import { prioritySection, priorityText, assertPriorityWrite } from './philanthropy-priorities.mjs?v=20261112-priority1';
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
-import {createReadDiagnostics} from './read-diagnostics.mjs?v=20261130-b117';
-import {createContentStore, createVersionedContentReader} from './versioned-content.mjs?v=20261130-b117';
-import { mediaSelectionBlocked } from "./media-choice-ui.js?v=20261130-b117";
-import { CACHE_PREFERENCE_KEY, readCachePreference, wantsPersistentCache, readAuthCacheRecovery, prepareAuthCacheRecovery, clearAuthCacheRecovery } from "./cache-policy.mjs?v=20261130-b117";
+import {createReadDiagnostics} from './read-diagnostics.mjs?v=20261207-b118';
+import {createContentStore, createVersionedContentReader} from './versioned-content.mjs?v=20261207-b118';
+import { mediaSelectionBlocked } from "./media-choice-ui.js?v=20261207-b118";
+import { CACHE_PREFERENCE_KEY, readCachePreference, wantsPersistentCache, readAuthCacheRecovery, prepareAuthCacheRecovery, clearAuthCacheRecovery } from "./cache-policy.mjs?v=20261207-b118";
 import { ANNIE_UID, REQUEST_PAGE_SIZE } from "./annie-requests.mjs?v=20261130-v2.36";
 import {
   getAuth,
@@ -45,14 +45,14 @@ import {
   serverTimestamp,
   Timestamp
 } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
-import { normalizePublicationDraft, schedulePayloadFromDraft, socialCaptionError, validatePublicationDraft } from "./publication-editor-schema.mjs?v=20261130-b117";
-import { assertPublicationNotCompleted } from "./editorial-cycle-guard.mjs?v=20261130-b117";
-import { observePaginatedSchedule } from "./paginated-schedule.mjs?v=20261130-b117";
-import { observeAuthProfiles } from "./auth-profile-session.mjs?v=20261130-b117";
-import { normalizeProjectCalendarEvent, normalizeProjectEventProposal } from "./project-calendar-model.mjs?v=20261130-b117";
-import { mediaCatalogQuery, mediaCatalogMarker, mediaPreviewRevision, mediaCatalogCache, clearMediaCatalogCache, observeMediaCatalog, decodeFirestoreValue } from "./media-catalog.mjs?v=20261130-b117";
-import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261130-b117";
-import { INFRASTRUCTURE_ADMIN_UID, INFRASTRUCTURE_DOCUMENT } from "./infrastructure-model.mjs?v=20261130-b117";
+import { normalizePublicationDraft, schedulePayloadFromDraft, socialCaptionError, validatePublicationDraft } from "./publication-editor-schema.mjs?v=20261207-b118";
+import { assertPublicationNotCompleted } from "./editorial-cycle-guard.mjs?v=20261207-b118";
+import { observePaginatedSchedule } from "./paginated-schedule.mjs?v=20261207-b118";
+import { observeAuthProfiles } from "./auth-profile-session.mjs?v=20261207-b118";
+import { normalizeProjectCalendarEvent, normalizeProjectEventProposal } from "./project-calendar-model.mjs?v=20261207-b118";
+import { mediaCatalogQuery, mediaCatalogMarker, mediaPreviewRevision, mediaCatalogCache, clearMediaCatalogCache, observeMediaCatalog, decodeFirestoreValue } from "./media-catalog.mjs?v=20261207-b118";
+import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261207-b118";
+import { INFRASTRUCTURE_ADMIN_UID, INFRASTRUCTURE_DOCUMENT } from "./infrastructure-model.mjs?v=20261207-b118";
 const config = globalThis.COCKPIT_FIREBASE_CONFIG || {};
 const required = ["apiKey", "authDomain", "projectId", "messagingSenderId", "appId"];
 const roles = new Set(["director", "admin", "viewer"]);
