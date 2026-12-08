@@ -317,3 +317,11 @@ html[data-workspace="v2"][data-theme="dark"] :where(.v2-detail-confirmations) [d
 
 html[data-workspace="v2"] .v2-global-actions {display:flex;flex-wrap:wrap;gap:10px;align-items:center} html[data-workspace="v2"] .v2-global-actions>a{padding:10px 14px;border:1px solid var(--v2-line);border-radius:9px;background:var(--v2-paper);font-weight:600} html[data-workspace="v2"] .cockpit-media-comment{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0} html[data-workspace="v2"] .cockpit-media-comment input{flex:1 1 180px;min-height:44px;font-size:14px} html[data-workspace="v2"] .cockpit-media-comment button{min-height:44px} html[data-workspace="v2"] .cockpit-media-rights-note{font-size:12px;line-height:1.5}
 html[data-workspace="v2"] .v2-global-actions>:is(#cockpit-task-launch,#cockpit-sidebar-toggle){position:relative!important;inset:auto!important;bottom:auto!important;right:auto!important;transform:none!important;max-width:100%;min-height:44px;padding:10px 14px;border:1px solid var(--v2-line);border-radius:9px;background:var(--v2-paper);color:var(--v2-ink);box-shadow:none!important;font-size:14px;z-index:auto!important;width:auto!important;flex-shrink:0;white-space:normal;overflow:visible;text-overflow:clip}
+
+html[data-workspace="v2"] .v2-detail-confirmations button.v2-approve {
+  min-height: 44px; padding: 6px 10px; border: 1px solid #226759; border-radius: 8px;
+  background: #fff; color: #174e43 !important; font: inherit; font-weight: 650; cursor: pointer;
+  display: flex; justify-content: center; align-items: center; line-height: 1.2;
+}
+html[data-workspace="v2"] .v2-detail-confirmations button.v2-approve:focus-visible { outline: 3px solid #147c72; outline-offset: 2px; }
+html[data-workspace="v2"] .v2-detail-confirmations button.v2-approve:disabled { background: #deeee8; border-color: #78a394; cursor: default; }

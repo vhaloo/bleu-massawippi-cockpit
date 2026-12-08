@@ -1,5 +1,5 @@
-import { subscribeAuditLogs, subscribeCockpitFeedback } from "./firebase-client.js?v=20261207-b118";
-import { clearAdminActivitySummary, renderAdminActivitySummary, setAdminActivityLogs } from "./admin-activity-summary.js?v=20261207-b118";
+import { subscribeAuditLogs, subscribeCockpitFeedback } from "./firebase-client.js?v=20261208-b119";
+import { clearAdminActivitySummary, renderAdminActivitySummary, setAdminActivityLogs } from "./admin-activity-summary.js?v=20261208-b119";
 
 let auditUnsubscribe = null;
 let feedbackUnsubscribe = null;

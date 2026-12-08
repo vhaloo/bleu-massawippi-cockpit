@@ -124,9 +124,15 @@ export function setupSharePointVideoLifecycle(doc) {
   }, true);
 }
 
+const renderedGalleries = new WeakMap();
+
 // Keep a playing frame mounted when a realtime approval refreshes its card.
 // Updating sibling controls must not interrupt playback or reset its position.
 export function patchVideoGallery(gallery, markup) {
+  const previous = renderedGalleries.get(gallery);
+  // A background snapshot may arrive between pointerdown and click. Keep the
+  // live controls mounted when their source is unchanged.
+  if (previous && previous.markup === markup && previous.first === gallery.firstElementChild) return false;
   const template = gallery.ownerDocument.createElement('template');
   template.innerHTML = markup;
   const next = [...template.content.children];
@@ -151,4 +157,6 @@ export function patchVideoGallery(gallery, markup) {
       gallery.insertBefore(card, gallery.children[index] || null);
     }
   }
+  renderedGalleries.set(gallery, {markup, first: gallery.firstElementChild});
+  return true;
 }

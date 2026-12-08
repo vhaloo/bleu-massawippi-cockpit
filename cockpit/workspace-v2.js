@@ -1,12 +1,12 @@
-import { SPACES, WORKSPACE_VERSION, isNewsletter, publicationChannelLabel, publicationTheme, publicationThemeSummary, escapeHtml as esc, routeHash, parseRoute, prettyDate, todayKey, isPastDate, monthDays, shiftMonth, filterPublications, publicationState, publicationProgress, publicationRoleProgress, safeLink, workspaceIcon as icon, topicIcon, publicationNeighbours, previewCandidates, interfaceUrl } from "./workspace-model.mjs?v=20261130-v2.36";
-import { publicationCopyMeasure } from "./publication-editor-schema.mjs?v=20261207-b118";
+import { SPACES, WORKSPACE_VERSION, isNewsletter, publicationChannelLabel, publicationTheme, publicationThemeSummary, escapeHtml as esc, routeHash, parseRoute, prettyDate, todayKey, isPastDate, monthDays, shiftMonth, filterPublications, publicationState, publicationProgress, publicationRoleProgress, safeLink, workspaceIcon as icon, topicIcon, publicationNeighbours, previewCandidates, interfaceUrl } from "./workspace-model.mjs?v=20261208-v2.38";
+import { publicationCopyMeasure } from "./publication-editor-schema.mjs?v=20261208-b119";
 import { pendingAnnieRequests } from "./annie-requests.mjs?v=20261130-v2.36";
 import { groupProjects, PROJECT_GROUPINGS, projectType, projectTheme } from "./project-list-model.mjs?v=20261130-v2.36";
 
 import { mountPhilanthropy } from "./philanthropy-ui.mjs?v=20261207-deadline1";
-import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261207-b118";
-import { mediaPreviewRevision } from "./media-catalog.mjs?v=20261207-b118";
-import { MEDIA_PREVIEW_PLACEHOLDER } from "./lazy-media-preview.mjs?v=20261207-b118";
+import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261208-b119";
+import { mediaPreviewRevision } from "./media-catalog.mjs?v=20261208-b119";
+import { MEDIA_PREVIEW_PLACEHOLDER } from "./lazy-media-preview.mjs?v=20261208-b119";
 
 /** Default presentation adapter. Existing DOM controls remain the only writers. */
 export function mountWorkspace(api) {
@@ -23,7 +23,23 @@ export function mountWorkspace(api) {
   const anchor = (label, space, id = "", view = "", help = "", symbol = "") => `<a href="${esc(routeHash(space, id, view))}" data-v2-route title="${esc(help || label)}">${symbol ? icon(symbol) : ""}<span>${esc(label)}</span></a>`;
   const statusMarkup = item => `<span class="v2-state" data-tone="${esc(item.state.tone)}">${esc(item.state.label)}</span>`;
   const pastMarkup = dateIso => isPastDate(dateIso) ? '<span class="v2-past-label" title="Date passée. La publication et ses validations restent consultables, sans changement de statut.">Passé</span>' : "";
-  const progressMarkup = (item, compact = false) => `<span class="v2-progress${compact ? " v2-progress-compact" : ""}" role="group" aria-label="Validations par personne" title="${esc(item.roleProgress.description)}">${item.roleProgress.roles.map(role => `<span class="v2-progress-person" data-approval-role="${role.key}" data-progress-tone="${role.tone}" role="progressbar" aria-label="${role.label}" aria-valuemin="0" aria-valuemax="${role.steps.length}" aria-valuenow="${role.completed}" aria-valuetext="${esc(role.description)}"><strong aria-hidden="true">${role.label}</strong><span class="v2-progress-steps" style="--approval-steps:${role.steps.length}">${role.steps.map(step => `<span class="v2-progress-step" data-step="${step.key}" data-complete="${step.complete}" aria-hidden="true"><b>${step.complete ? "✓" : "—"}</b><span>${esc(compact ? step.compactLabel : step.label)}</span></span>`).join("")}</span></span>`).join("")}</span>`;
+  function progressMarkup(item, compact = false, directorActions = false) {
+    const roles = item.roleProgress.roles.map(role => {
+      const editable = directorActions && role.key === "direction";
+      const steps = role.steps.map(step => {
+        if (editable) {
+          const label = step.key === "text"
+            ? (step.complete ? "Texte approuvé" : "Approuver le texte")
+            : (step.complete ? "Image approuvée" : "Valider l’image");
+          return `<button type="button" class="v2-progress-step v2-approve" data-v2-approve="${step.key}" data-complete="${step.complete}"${step.complete ? " disabled" : ""}>${label}</button>`;
+        }
+        return `<span class="v2-progress-step" data-step="${step.key}" data-complete="${step.complete}" aria-hidden="true"><b>${step.complete ? "✓" : "—"}</b><span>${esc(compact ? step.compactLabel : step.label)}</span></span>`;
+      }).join("");
+      const semantics = editable ? 'role="group" aria-label="Vos approbations"' : `role="progressbar" aria-label="${role.label}" aria-valuemin="0" aria-valuemax="${role.steps.length}" aria-valuenow="${role.completed}" aria-valuetext="${esc(role.description)}"`;
+      return `<span class="v2-progress-person" data-approval-role="${role.key}" data-progress-tone="${role.tone}" ${semantics}><strong aria-hidden="true">${role.label}</strong><span class="v2-progress-steps" style="--approval-steps:${role.steps.length}">${steps}</span></span>`;
+    }).join("");
+    return `<span class="v2-progress${compact ? " v2-progress-compact" : ""}" role="group" aria-label="Validations par personne" title="${esc(item.roleProgress.description)}">${roles}</span>`;
+  }
   const announce = text => { const node = doc.querySelector("#cockpit-announcer"); if (node) node.textContent = text; };
   let css = doc.querySelector("#workspace-v2-style");
   if (!css) { css = doc.createElement("link"); css.id = "workspace-v2-style"; css.rel = "stylesheet"; css.href = new URL(`./workspace-v2.css?v=${WORKSPACE_VERSION}`, import.meta.url).href; doc.head.append(css); }
@@ -221,8 +237,14 @@ export function mountWorkspace(api) {
   function renderDetailProgress(card, item) {
     const holder = card.querySelector("[data-v2-detail-progress]");
     if (holder) {
-      const markup = progressMarkup(item);
-      if (holder.innerHTML !== markup) holder.innerHTML = markup;
+      const editable = api.profile.role === "director" && !item.progress.steps.some(step => step.key === "finished" && step.complete);
+      const markup = progressMarkup(item, false, editable);
+      if (holder.dataset.signature !== markup) {
+        const focused = holder.contains(doc.activeElement) && doc.activeElement?.dataset.v2Approve;
+        holder.innerHTML = markup;
+        holder.dataset.signature = markup;
+        if (focused) holder.querySelector(`[data-v2-approve="${focused}"]:not(:disabled)`)?.focus({preventScroll:true});
+      }
     }
     const heading = card.querySelector(".v2-own-confirmations");
     if (heading) heading.textContent = `Vos confirmations${api.profile.role === "director" ? " · Annie" : api.profile.role === "admin" ? " · Valentin" : ""}`;
@@ -444,6 +466,21 @@ export function mountWorkspace(api) {
   function onClick(e) {
     if (e.target.closest?.("[data-v2-general-requests]")) { const button = doc.getElementById("cockpit-sidebar-toggle"); if (!doc.getElementById("cockpit-sidebar")?.classList.contains("open")) button?.click(); return; }
     const card = e.target.closest?.(".post[data-item-id]");
+    const approval = e.target.closest?.("button[data-v2-approve]");
+    if (approval && card && api.profile.role === "director" && !approval.disabled) {
+      const text = approval.dataset.v2Approve === "text";
+      const gate = card.querySelector(text ? '[data-gate="content"]' : '[data-gate="media"]');
+      if (!gate || gate.disabled || gate.getAttribute("aria-pressed") === "true") return;
+      const panel = card.querySelector("[data-media-validation-panel]");
+      const choices = panel?.querySelector("select")?.options;
+      const choice = panel?.querySelector("button[data-media-decision]");
+      if (!text && choices?.length === 1 && !api.getPosts?.().find(post => post.id === card.dataset.itemId && post.mediaSelectionMode === "multiple") && choice?.dataset.mediaDecision === choices[0].value) {
+        if (!choice.disabled && choice.getAttribute("aria-pressed") !== "true") choice.click();
+      } else {
+        gate.click();
+      }
+      return;
+    }
     if (e.target.closest?.("[data-v2-history]")) { if (card) void showHistory(card); return; }
     if (e.target.closest?.("[data-v2-history-more]")) { if (card) void showHistory(card, false); return; }
     if (e.target.closest?.("[data-v2-edit]")) { api.openStudio?.(card?.dataset.itemId); return; }
