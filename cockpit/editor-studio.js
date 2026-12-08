@@ -1,4 +1,4 @@
-import { fetchPublicationHistory, savePublicationContent } from "./firebase-client.js?v=20261207-b118";
+import { fetchPublicationHistory, savePublicationContent } from "./firebase-client.js?v=20261208-b119";
 import {
   PUBLICATION_TEMPLATES,
   publicationCopyMeasure,
@@ -8,7 +8,7 @@ import {
   socialCaptionError,
   validatePublicationDraft,
   weekForDate
-} from "./publication-editor-schema.mjs?v=20261207-b118";
+} from "./publication-editor-schema.mjs?v=20261208-b119";
 
 const runtime = { profile: null, getPosts: () => [], getRows: () => new Map(), button: null, panel: null, form: null, selectedId: "", stableId: "", isNew: false, revision: 0, returnFocus: null };
 

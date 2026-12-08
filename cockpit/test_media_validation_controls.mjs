@@ -20,6 +20,7 @@ for(const role of ['admin','director']) {
   globalThis.document=document;globalThis.window=window;
   const h=installMediaValidationFixture({document,window,source,clientSource,role,taskError:true});
   const api=mockAPI(document,window,role);api.getWorkflow=id=>h.state.workflows.get(id);api.getMedia=()=>[...h.state.mediaByEvent.values()].flat();api.getMediaDecision=id=>h.state.mediaDecisions.get(id);
+  api.contentApproved = () => ["content_approved","media_review","final_approved","published"].includes(h.state.workflows.get(h.eventId)?.stage);
   const workspace=mountWorkspace(api);
   const button=selector=>h.card.querySelector(selector);
   assert.equal(button('[data-gate="media"]').disabled,false,'Le feu visuel est actionnable en V2.');
@@ -46,6 +47,34 @@ for(const role of ['admin','director']) {
     button('[data-media-validation-panel] [data-media-decision]').click();await settle();
     assert.equal(button('[data-gate="media"]').getAttribute('aria-pressed'),'false');
     assert.equal(h.events.filter(e=>e.error).length,0,'Un suivi secondaire indisponible ne signale pas un échec d’approbation.');
+    window.dispatchEvent(new window.Event('hashchange'));
+    const topImage = () => button('[data-v2-approve="media"]');
+    const topText = () => button('[data-v2-approve="text"]');
+    assert(topText() && topImage());
+    assert.equal(button('[data-approval-role="communications"] button'), null);
+    panel.open = false;
+    const beforePicker = h.writes.length;
+    topImage().click();
+    assert.equal(panel.open, true);
+    assert.equal(h.writes.length, beforePicker, 'Plusieurs images demandent un choix explicite.');
+    h.state.mediaByEvent.set(h.eventId, h.state.mediaByEvent.get(h.eventId).slice(0,1));
+    h.rerender();
+    const imageButton = button('[data-media-gallery] button[data-media-decision]');
+    h.rerender();
+    assert.equal(button('[data-media-gallery] button[data-media-decision]'), imageButton,
+      'Une actualisation identique conserve le bouton pressé dans la galerie.');
+    topImage().click();
+    await settle();
+    assert.equal(h.state.mediaDecisions.get(h.eventId).direction.status, 'selected');
+    assert.equal(h.state.workflows.get(h.eventId).stage, 'content_review');
+    topImage().click();
+    await settle();
+    assert.equal(h.state.mediaDecisions.get(h.eventId).direction.status, 'selected', 'Un deuxième clic ne retire pas le choix.');
+    topText().click();
+    await settle();
+    window.dispatchEvent(new window.Event('hashchange'));
+    assert.equal(h.state.workflows.get(h.eventId).stage, 'final_approved');
+    assert(topText().disabled && topImage().disabled, 'La fiche rouverte montre les deux accords.');
     workspace.destroy();console.log('✓ V2 direction : image avant texte, choix différent, approbation, retrait et Terminé réservé.');
     continue;
   }
