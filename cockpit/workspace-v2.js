@@ -1,12 +1,12 @@
-import { SPACES, WORKSPACE_VERSION, isNewsletter, publicationChannelLabel, publicationTheme, publicationThemeSummary, escapeHtml as esc, routeHash, parseRoute, prettyDate, todayKey, isPastDate, monthDays, shiftMonth, filterPublications, publicationState, publicationProgress, publicationRoleProgress, safeLink, workspaceIcon as icon, topicIcon, publicationNeighbours, previewCandidates, interfaceUrl } from "./workspace-model.mjs?v=20261208-v2.38";
-import { publicationCopyMeasure } from "./publication-editor-schema.mjs?v=20261208-b119";
+import { SPACES, WORKSPACE_VERSION, isNewsletter, publicationChannelLabel, publicationTheme, publicationThemeSummary, escapeHtml as esc, routeHash, parseRoute, prettyDate, todayKey, isPastDate, monthDays, shiftMonth, filterPublications, publicationState, publicationProgress, publicationRoleProgress, safeLink, workspaceIcon as icon, topicIcon, publicationNeighbours, previewCandidates, interfaceUrl } from "./workspace-model.mjs?v=20261211-v2.39";
+import { publicationCopyMeasure } from "./publication-editor-schema.mjs?v=20261211-b120";
 import { pendingAnnieRequests } from "./annie-requests.mjs?v=20261130-v2.36";
 import { groupProjects, PROJECT_GROUPINGS, projectType, projectTheme } from "./project-list-model.mjs?v=20261130-v2.36";
 
 import { mountPhilanthropy } from "./philanthropy-ui.mjs?v=20261207-deadline1";
-import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261208-b119";
-import { mediaPreviewRevision } from "./media-catalog.mjs?v=20261208-b119";
-import { MEDIA_PREVIEW_PLACEHOLDER } from "./lazy-media-preview.mjs?v=20261208-b119";
+import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261211-b120";
+import { mediaPreviewRevision } from "./media-catalog.mjs?v=20261211-b120";
+import { MEDIA_PREVIEW_PLACEHOLDER } from "./lazy-media-preview.mjs?v=20261211-b120";
 
 /** Default presentation adapter. Existing DOM controls remain the only writers. */
 export function mountWorkspace(api) {

@@ -25,7 +25,7 @@ export function mountAccountMenu({ document: doc = document, window: win = windo
     const marker = doc.createComment('account-menu: original position'); node.before(marker);
     moves.push({ node, marker }); parent.append(node);
   };
-  const style = doc.createElement('link'); style.rel = 'stylesheet'; style.href = new URL('./account-menu.css?v=20261208-b119', import.meta.url).href; doc.head.append(style);
+  const style = doc.createElement('link'); style.rel = 'stylesheet'; style.href = new URL('./account-menu.css?v=20261211-b120', import.meta.url).href; doc.head.append(style);
   session.classList.add('has-account-menu');
   doc.documentElement.classList.add('cockpit-account-ready');
   const brand = doc.createElement('a'); brand.className = 'account-brand'; brand.href = classic ? '#top' : '#/accueil';
@@ -170,7 +170,7 @@ export function mountAccountMenu({ document: doc = document, window: win = windo
     const theme = doc.querySelector('[data-theme-toggle]');
     if (theme) {
       delete theme.dataset.accountSettings; theme.removeAttribute('role');
-      const label = ({light:'Clair',dark:'Sombre',paper:'Crème–terracotta'})[theme.dataset.currentTheme] || 'Clair';
+      const label = theme.dataset.themeName || 'Clair';
       theme.textContent = `◐ ${label}`; theme.setAttribute('aria-label', `Choisir le thème — ${label}`); theme.title = `Thème : ${label}`;
     }
     brand.remove(); host.remove(); style.remove(); session.classList.remove('has-account-menu'); doc.documentElement.classList.remove('cockpit-account-ready');

@@ -1,4 +1,4 @@
-import { setPersonalActionItemState, subscribePersonalActionItems } from "./firebase-client.js?v=20261208-b119";
+import { setPersonalActionItemState, subscribePersonalActionItems } from "./firebase-client.js?v=20261211-b120";
 
 let controller = null;
 let activeProfile = null;

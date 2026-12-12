@@ -1,0 +1,318 @@
+/* Liquid Glass · the lake is decorative. No active surface is a backdrop for the page. */
+#cockpit-theme-picker .theme-swatch[data-swatch="liquid-glass"] {
+  background: url("./lac-verre.svg") 72% 50% / auto 100% #b4e6f4;
+  box-shadow: inset 1px 1px 2px #fff, inset 0 -1px 3px #09618c44;
+  border-color: #7bb1c4;
+}
+
+@media screen and (forced-colors: none) {
+  html:root[data-theme="liquid-glass"] {
+    --lg-ink: #092e49;
+    --lg-quiet: #294e64;
+    --lg-teal: #005d70;
+    --lg-stroke: #43869f50;
+    --lg-rim: #ffffffd9;
+    --lg-depth: 0 10px 30px -16px #06365859, 0 2px 5px #10476a08;
+    --lg-edge: inset 0 1px 1px #fff, inset 0 -1px 2px #83bfd152, inset 1px 0 1px #ffffffb0;
+    --lg-gloss: linear-gradient(153deg, #ffffff73, #ffffff15 32%, #dfedff1c 68%, #fff6);
+    --lg-sheet: #f3fbff;
+    --lg-pop: #f7fcff;
+    --lg-surface: #f1fbff;
+    --lg-button: #f8fcff;
+    --lg-blue: linear-gradient(165deg, #248599 0%, #02687e 37%, #075075 100%);
+    --lg-blur: none;
+    --lg-wall: none;
+    --lg-flare: inset 0 1px 1px #ffffffa6, inset 0 -2px 3px #00305445, 0 5px 13px -5px #00527580;
+    --v2-ink: var(--lg-ink);
+    --v2-muted: var(--lg-quiet);
+    --v2-bg: #deeff9;
+    --v2-paper: #f7fcff;
+    --v2-line: var(--lg-stroke);
+    --v2-soft: #e1f4f8;
+    --v2-accent: var(--lg-teal);
+    --v2-glass: #effbfff2;
+    --v2-glass-ink: var(--lg-ink);
+    --v2-glass-muted: var(--lg-quiet);
+    --v2-glass-line: #55859a;
+    --v2-past-bg: #e5edf4;
+    --account-ink: var(--lg-ink);
+    --account-muted: var(--lg-quiet);
+    --account-paper: #f5fbff;
+    --account-soft: #e6f4fb;
+    --account-tint: #d6f3f5;
+    --account-line: var(--lg-stroke);
+    --account-accent: var(--lg-teal);
+    --account-shadow: 0 24px 65px -15px #062e505c, var(--lg-edge);
+    background: var(--v2-bg);
+    color-scheme: light;
+  }
+
+  /* Keep opaque bases for browsers without a compositor and for users
+     who prefer stronger contrast or less transparency. */
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    @media not (prefers-reduced-transparency: reduce) {
+      @media not (prefers-contrast: more) {
+        html:root[data-theme="liquid-glass"] {
+          --lg-wall: url("./lac-verre.svg");
+          --lg-blur: saturate(136%) blur(23px);
+          --lg-sheet: #f7fdffc7;
+          --lg-pop: #f7fdffed;
+          --lg-surface: #f1fcff85;
+          --lg-button: #f5fcffb0;
+        }
+      }
+    }
+  }
+
+  html[data-theme="liquid-glass"] body {
+    --ink: var(--lg-ink); --navy: #083b52; --blue: #006787; --aqua: #00777b;
+    --mist: #e0f3f9; --paper: #f9fdff; --soft: var(--lg-quiet); --line: #a2c5d1;
+    background: transparent !important;
+    color: var(--lg-ink);
+  }
+  html[data-theme="liquid-glass"]::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--lg-wall) 71.5% 16.5% / cover no-repeat;
+  }
+  html[data-theme="liquid-glass"] ::selection { color: #fff; background: #005871; }
+  html[data-theme="liquid-glass"] :is(a,button,summary,textarea,input,select,[tabindex]):focus-visible {
+    outline: 3px solid #00496d !important; outline-offset: 3px; box-shadow: 0 0 0 3px #fff;
+  }
+
+  /* Floating controls. Blur only a handful of panes, never each calendar cell. */
+  html[data-theme="liquid-glass"] :is(.v2-sidebar,.v2-annie-panel,.v2-shortcuts,#cockpit-session.has-account-menu,.nav) {
+    background: var(--lg-gloss), var(--lg-surface);
+    color: var(--lg-ink);
+    border-color: var(--lg-rim);
+    box-shadow: var(--lg-edge), var(--lg-depth);
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+  }
+  html[data-theme="liquid-glass"] .v2-sidebar { border: 1px solid var(--lg-rim); }
+  html[data-theme="liquid-glass"] .v2-sidebar nav a { border-radius: 17px; font-weight: 600; }
+  html[data-theme="liquid-glass"] .v2-sidebar nav a:not([aria-current="page"]):hover {
+    background: #ffffff93; border-color: #fff9;
+  }
+  html[data-theme="liquid-glass"] .v2-brand-mark,
+  html[data-theme="liquid-glass"] #cockpit-session .account-avatar {
+    color: #fff;
+    background: radial-gradient(ellipse at 28% 0%,#7aecdf82,transparent 64%), var(--lg-blue);
+    box-shadow: var(--lg-flare);
+    border: 1px solid #ffffffb0;
+  }
+  html[data-theme="liquid-glass"] #workspace-v2 .v2-sidebar nav a[aria-current="page"],
+  html[data-theme="liquid-glass"] #workspace-v2 .v2-tabs a[aria-current="page"],
+  html[data-theme="liquid-glass"] #cockpit-theme-picker form button[type="submit"] {
+    background: var(--lg-blue);
+    border-color: #0a6a83;
+    color: white !important;
+    box-shadow: var(--lg-flare);
+  }
+  html[data-theme="liquid-glass"] .v2-side-bottom p { color: #153d52; }
+  html[data-theme="liquid-glass"] .v2-annie-panel .v2-annie-request {
+    background: var(--lg-gloss),var(--lg-button); margin: 8px;
+    border: 1px solid var(--lg-rim); border-radius: 16px;
+  }
+  html[data-theme="liquid-glass"] .v2-annie-panel > footer {
+    color: var(--lg-ink); background: var(--lg-button); border-top-color: var(--lg-rim);
+  }
+  html[data-theme="liquid-glass"] #workspace-v2 .v2-heading h1 {
+    font-size: clamp(29px,3.15vw,48px);
+    color: #092e49;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+    text-shadow: 0 1px 1px #fffe;
+  }
+  html[data-theme="liquid-glass"] .v2-eyebrow {color: #005470; letter-spacing: .18em; }
+  html[data-theme="liquid-glass"] .v2-wave { display: none; }
+  html[data-theme="liquid-glass"] .v2-heading p:last-child { font-size: 15px; }
+  html[data-theme="liquid-glass"] #workspace-v2 .v2-shortcuts { border-radius: 20px; }
+  html[data-theme="liquid-glass"] #workspace-v2 .v2-shortcuts .v2-global-actions { margin: 0; padding: 8px; }
+  html[data-theme="liquid-glass"] #workspace-v2 .v2-tabs {
+    width: fit-content; max-width: 100%; padding: 5px; gap: 4px;
+    background: var(--lg-gloss),var(--lg-surface);
+    box-shadow: var(--lg-edge),var(--lg-depth);
+    border: 1px solid var(--lg-rim); border-radius: 22px;
+    -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur);
+  }
+  html[data-theme="liquid-glass"] #workspace-v2 .v2-tabs a {
+    padding: 10px 15px; border: 1px solid transparent; border-radius: 17px; min-height: 44px;
+  }
+  html[data-theme="liquid-glass"] #workspace-v2 .v2-tabs a:hover { background-color: #ffffffb5; }
+
+  /* The tint makes interactive elements distinct from reading surfaces. */
+  html[data-theme="liquid-glass"] #cockpit-session .account-menu .account-trigger,
+  html[data-theme="liquid-glass"] #workspace-v2 :is(.v2-home-links a,.v2-detail-toolbar a,.v2-search,.v2-filters select,
+    .v2-filters button,.v2-calendar-heading button,.v2-side-bottom button,.v2-global-actions button:not([aria-pressed=true]),.v2-portable-tools button) {
+    background: var(--lg-gloss), var(--lg-button);
+    color: var(--lg-ink);
+    box-shadow: var(--lg-edge), 0 3px 8px #0a426114;
+    border: 1px solid var(--lg-rim); border-radius: 15px;
+  }
+  html[data-theme="liquid-glass"] #cockpit-session .account-menu .account-trigger { border-radius: 999px;
+    -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur);
+  }
+  html[data-theme="liquid-glass"] #workspace-v2 .v2-global-actions > #cockpit-feedback-launch {
+    background: #d7f7f7 !important; border-color: #fff; color: #005466 !important;
+  }
+  html[data-theme="liquid-glass"] #workspace-v2 :is(.v2-search input,select) { color: var(--lg-ink); }
+  html[data-theme="liquid-glass"] #workspace-v2 .v2-search input::placeholder { color: var(--lg-quiet); }
+  html[data-theme="liquid-glass"] #workspace-v2 select option { background: #fff; color: var(--lg-ink); }
+  html[data-theme="liquid-glass"] #workspace-v2 :is(.v2-home-links a,.v2-detail-toolbar a,.v2-project-tile,.v2-document,.v2-publication-row,.v2-calendar-heading button,.v2-side-bottom button,.v2-portable-tools button):hover,
+  html[data-theme="liquid-glass"] #cockpit-session .account-menu .account-trigger:is(:hover,[aria-expanded=true]) {
+    border-color: #4895ac;
+    box-shadow: var(--lg-edge), 0 5px 15px #174a6826;
+    background-color: #fff;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-theme="liquid-glass"][data-motion="on"] #workspace-v2 :is(a,button) {
+      transition: background-color .18s, border-color .18s, box-shadow .18s;
+    }
+  }
+
+  /* Reading panes stay light over the deeper blue at the foot of the lake. */
+  html[data-theme="liquid-glass"][data-workspace="v2"] #cockpit-essential-dashboard .vm-panel,
+  html[data-theme="liquid-glass"] #workspace-v2 :is(.v2-publication-row,.v2-calendar,.v2-project-tile,.v2-document,
+    .v2-guide-links,.v2-empty,.v2-theme-legend,.v2-calendar-legend),
+  html[data-theme="liquid-glass"][data-workspace="v2"] #cockpit-content .post :is(.v2-detail-confirmations,.v2-reading,
+    .v2-gallery-column,.v2-decisions,.v2-conversation,.v2-more),
+  html[data-theme="liquid-glass"]:not([data-workspace="v2"]) :is(.stats,.panel,.post,.gate,.toolbar,.table,.metric,.source,
+    .context-fold,.readme-fold,.day-group,.section-feedback,.vm-panel,.readme-card) {
+    color: var(--lg-ink); background: var(--lg-gloss),var(--lg-sheet);
+    border: 1px solid var(--lg-rim); border-radius: 21px;
+    box-shadow: var(--lg-edge),var(--lg-depth);
+  }
+  html[data-theme="liquid-glass"][data-workspace="v2"] #cockpit-essential-dashboard .vm-panel {
+    -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur);
+  }
+  html[data-theme="liquid-glass"] #cockpit-essential-dashboard .vm-panel > header {
+    background: linear-gradient(102deg,#dbf4f8ad,#fcffff74);
+    border-bottom: 1px solid #ffffffc9;
+  }
+  html[data-theme="liquid-glass"] #cockpit-essential-dashboard .vm-panel > header .vm-icon {
+    box-sizing: content-box; padding: 6px; border-radius: 13px; background: #ffffffd9;
+    box-shadow: var(--lg-edge), 0 3px 8px #12596f11;
+  }
+  html[data-theme="liquid-glass"] #cockpit-essential-dashboard .vm-panel .vm-empty {
+    background: transparent; color: var(--lg-quiet);
+  }
+  html[data-theme="liquid-glass"] .v2-annie-panel > header {
+    background: linear-gradient(130deg,#ffffff73,#e1f8fe8a); border-bottom-color: var(--lg-rim);
+  }
+  html[data-theme="liquid-glass"] #cockpit-essential-dashboard .vm-panel :is(.vm-event,.vm-message) {
+    background: #ffffffb0; border-color: var(--lg-stroke);
+  }
+  html[data-theme="liquid-glass"] #workspace-v2 .v2-calendar .v2-day { background-color: #f7fcff9c; }
+  html[data-theme="liquid-glass"] #workspace-v2 .v2-publication-row[data-past=true],
+  html[data-theme="liquid-glass"] #workspace-v2 .v2-calendar .v2-day[data-past=true] { background-color: var(--v2-past-bg); }
+  html[data-theme="liquid-glass"] #workspace-v2 .v2-calendar .v2-day[data-today=true] { background: #e4fdff; }
+  html[data-theme="liquid-glass"] #workspace-v2 :is(.v2-connection-note,.v2-result-count,.v2-intro,.v2-calendar-heading,.v2-project-group > h2),
+  html[data-theme="liquid-glass"] #cockpit-content .post[data-v2-target] > .post-head .meta {
+    color: #0a354b; text-shadow: 0 1px 3px #fff;
+  }
+  html[data-theme="liquid-glass"] #workspace-v2 :is(.v2-connection-note,.v2-result-count,.v2-intro) {
+    width: fit-content; max-width: 100%; background: var(--lg-button); border-radius: 12px;
+    padding: 5px 10px; font-size: 12px;
+  }
+  html[data-theme="liquid-glass"] #workspace-v2 .v2-calendar-heading {
+    padding: 12px 14px; border-radius: 18px; background: var(--lg-button);
+  }
+  html[data-theme="liquid-glass"] #workspace-v2 .v2-project-group > h2 {
+    width: fit-content; padding: 6px 13px; border-radius: 16px; background: var(--lg-button);
+  }
+
+  /* Modal dialogs and floating menus have the highest reading contrast. */
+  html[data-theme="liquid-glass"] :is(#cockpit-theme-picker,#cockpit-account-popup,#cockpit-feedback-panel,
+    #cockpit-task-panel,#cockpit-sidebar,.cockpit-login-card,.v2-help-dialog) {
+    color: var(--lg-ink); background: var(--lg-gloss),var(--lg-pop);
+    border-color: var(--lg-rim); box-shadow: var(--account-shadow);
+    -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur);
+  }
+  html[data-theme="liquid-glass"] #cockpit-theme-picker::backdrop {
+    background: #092d496b; -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur);
+  }
+  html[data-theme="liquid-glass"] #cockpit-theme-picker :is(.account-settings-heading,form) {
+    background: linear-gradient(135deg,#e9f9ffbd,#d8f2f689);
+  }
+  html[data-theme="liquid-glass"] #cockpit-theme-picker :is(.account-settings-tabs,label) { background: var(--lg-button); }
+  html[data-theme="liquid-glass"] #cockpit-theme-picker label {
+    gap: 9px; color: var(--lg-ink); border-radius: 16px; border-color: var(--lg-stroke);
+  }
+  html[data-theme="liquid-glass"] #cockpit-theme-picker label:has(input:checked) {
+    background: linear-gradient(140deg,#fff,#d8f8f8 60%,#c5e9ff);
+    border-color: #137386; box-shadow: var(--lg-edge),0 2px 9px #2c83952b;
+  }
+  html[data-theme="liquid-glass"] #cockpit-theme-picker label b { font-size: 14px; }
+  html[data-theme="liquid-glass"] #cockpit-theme-picker :is(p,small) { color: var(--lg-quiet); }
+  html[data-theme="liquid-glass"] #cockpit-theme-picker input { accent-color: var(--lg-teal); }
+
+  @media (min-width: 701px) {
+    html[data-theme="liquid-glass"] #workspace-v2 .v2-heading > div:first-child { max-width: min(100%, 41vw); }
+    html[data-theme="liquid-glass"] #workspace-v2 .v2-heading h1 { overflow-wrap: anywhere; }
+    html[data-theme="liquid-glass"] .v2-sidebar {
+      inset: 12px auto 12px 12px; width: calc(var(--v2-nav) - 12px);
+      border-radius: 26px; padding: 18px 11px; overflow-y: auto;
+    }
+    html[data-theme="liquid-glass"] .v2-brand { padding-left: 3px; gap: 8px; }
+    html[data-theme="liquid-glass"][data-workspace="v2"] #cockpit-session.has-account-menu {
+      margin: 12px 28px 0 calc(var(--v2-nav) + 28px);
+      border: 1px solid var(--lg-rim); border-radius: 23px;
+      padding: 7px 10px 7px 18px; min-height: 62px; top: 8px;
+    }
+    html[data-theme="liquid-glass"][data-workspace="v2"] #cockpit-session.has-account-menu:not(:has(.cockpit-session-actions > :not(.account-menu,[hidden]))) {
+      margin-left: auto; width: fit-content; max-width: calc(100% - var(--v2-nav) - 56px);
+      background: transparent; border: 0; padding: 0;
+      box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+    }
+  }
+  @media (min-width: 701px) and (max-width: 1099px) {
+    html[data-theme="liquid-glass"] #workspace-v2 .v2-heading > div:first-child { max-width: 100%; }
+  }
+  @media (max-width: 1099px) {
+    html[data-theme="liquid-glass"]::before {
+      background-image: linear-gradient(to bottom,#eefbff5c,#e7f8ff6b 38%,transparent 85%),var(--lg-wall);
+      background-size: 100% 100%,cover; background-position: center,67% 16.5%;
+    }
+  }
+  @media (max-width: 700px) {
+    html[data-theme="liquid-glass"]::before {
+      background-image: linear-gradient(to bottom,#eaf9ff4d,#e7f8ffa1 33%,#e7f8ff37 84%),var(--lg-wall);
+      background-size: 100% 100%,cover; background-position: center,calc(71.5% + 28px) 16.5%;
+    }
+    html[data-theme="liquid-glass"] .v2-sidebar {
+      inset: auto 5px 5px; border-radius: 23px; padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
+      background: var(--lg-gloss), var(--lg-sheet);
+    }
+    html[data-theme="liquid-glass"] .v2-sidebar nav { gap: 1px; }
+    html[data-theme="liquid-glass"] .v2-sidebar nav a { font-size: clamp(9px,2.61vw,12px); padding-inline: 0; min-width: 0; }
+    html[data-theme="liquid-glass"] .v2-heading p:last-child { font-size: 13px; }
+    html[data-theme="liquid-glass"] #workspace-v2 .v2-heading h1 { font-size: 30px; max-width: 85%; overflow-wrap: anywhere; }
+    html[data-theme="liquid-glass"] #workspace-v2 .v2-tabs { width: 100%; }
+    html[data-theme="liquid-glass"] #workspace-v2 .v2-shortcuts-toggle {
+      background: transparent; border: 0; text-align: left;
+    }
+    html[data-theme="liquid-glass"] #workspace-v2 .v2-home-links {
+      display: grid; grid-template-columns: repeat(2, minmax(0,1fr));
+    }
+    html[data-theme="liquid-glass"] #workspace-v2 .v2-home-links a {
+      height: 100%; padding: 8px 9px; line-height: 1.35; text-wrap: balance; overflow-wrap: anywhere;
+    }
+    html[data-theme="liquid-glass"] #workspace-v2 .v2-home-links svg { flex-shrink: 0; }
+    html[data-theme="liquid-glass"] #workspace-v2 .v2-tabs a { padding: 10px; }
+    html[data-theme="liquid-glass"] #workspace-v2 .v2-calendar-heading { padding: 10px; flex-wrap: wrap; }
+    html[data-theme="liquid-glass"] #workspace-v2 .v2-shortcuts { background: var(--lg-gloss),var(--lg-sheet); }
+  }
+  @media (max-width: 630px) {
+    html[data-theme="liquid-glass"] #workspace-v2 .v2-tabs {
+      display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); overflow: visible;
+    }
+    html[data-theme="liquid-glass"] #workspace-v2 .v2-tabs a {
+      padding: 7px 8px; white-space: normal; line-height: 1.3; text-wrap: balance;
+    }
+    html[data-theme="liquid-glass"] #workspace-v2 .v2-tabs a:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  }
+}

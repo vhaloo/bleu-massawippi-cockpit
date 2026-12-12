@@ -1,9 +1,9 @@
-import { parsePlanDate } from "./calendar-export-tools.js?v=20261208-b119";
-import { fetchPublicationHistoryPage, subscribeAnnieRequestSource, fetchPhilanthropyDashboard, fetchPhilanthropyPriorities, setPhilanthropyPriority, fetchPhilanthropyMembers, fetchPhilanthropyTrackingState, setOpportunityStage } from "./firebase-client.js?v=20261208-b119";
+import { parsePlanDate } from "./calendar-export-tools.js?v=20261211-b120";
+import { fetchPublicationHistoryPage, subscribeAnnieRequestSource, fetchPhilanthropyDashboard, fetchPhilanthropyPriorities, setPhilanthropyPriority, fetchPhilanthropyMembers, fetchPhilanthropyTrackingState, setOpportunityStage } from "./firebase-client.js?v=20261211-b120";
 import { watchAnnieRequests } from "./annie-requests.mjs?v=20261130-v2.36";
-import { openPublicationStudio } from "./editor-studio.js?v=20261208-b119";
-import { interfaceUrl, preferredInterface } from "./workspace-model.mjs?v=20261208-v2.38";
-import { mountAccountMenu } from "./account-menu.mjs?v=20261208-b119";
+import { openPublicationStudio } from "./editor-studio.js?v=20261211-b120";
+import { interfaceUrl, preferredInterface } from "./workspace-model.mjs?v=20261211-v2.39";
+import { mountAccountMenu } from "./account-menu.mjs?v=20261211-b120";
 
 let accountMenu = null;
 
@@ -39,7 +39,7 @@ export async function setupWorkspaceV2(profile, { state, enhanceCards, toast, me
   try {
     const entry = interfaceUrl(location.href, "v2", (globalThis.posts || []).map(post => post.id));
     if (entry !== location.href) history.replaceState(history.state, "", entry);
-    const { mountWorkspace } = await import("./workspace-v2.js?v=20261208-v2.38");
+    const { mountWorkspace } = await import("./workspace-v2.js?v=20261211-v2.39");
     return mountWorkspace({
       profile,
       watchAnnieRequests: onUpdate => watchAnnieRequests({ subscribe: subscribeAnnieRequestSource, onUpdate }),

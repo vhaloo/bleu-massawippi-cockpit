@@ -1,15 +1,36 @@
 const STORAGE_KEY = "bleu-massawippi-theme";
 const root = document.documentElement;
 const media = matchMedia("(prefers-color-scheme: dark)");
-const THEMES = { light: "Clair", dark: "Sombre", paper: "Crème–terracotta" };
+const THEMES = { light: "Clair", dark: "Sombre", paper: "Crème–terracotta", "liquid-glass": "Liquid Glass" };
+let preferenceKey = STORAGE_KEY;
+let accountDefault = null;
+let sessionChoice = null;
 
-function savedTheme() {
+function savedTheme(key) {
   try {
-    const value = localStorage.getItem(STORAGE_KEY);
+    const value = localStorage.getItem(key);
     return Object.hasOwn(THEMES, value) ? value : null;
   } catch {
     return null;
   }
+}
+
+// An account choice wins over its default. The old browser setting is only
+// a fallback, so using a shared device never rewrites another person's theme.
+function preferredTheme() {
+  return sessionChoice || savedTheme(preferenceKey) || accountDefault
+    || (preferenceKey !== STORAGE_KEY && savedTheme(STORAGE_KEY))
+    || (media.matches ? "dark" : "light");
+}
+
+function useThemeFor(session) {
+  const uid = session?.dataset.uid;
+  const key = uid ? STORAGE_KEY + ":profile:" + uid : STORAGE_KEY;
+  if (key !== preferenceKey) sessionChoice = null;
+  preferenceKey = key;
+  const candidate = session?.dataset.defaultTheme;
+  accountDefault = uid && Object.hasOwn(THEMES, candidate) ? candidate : null;
+  setTheme(preferredTheme());
 }
 
 function setTheme(theme, persist = false) {
@@ -17,7 +38,8 @@ function setTheme(theme, persist = false) {
   root.dataset.theme = theme;
   root.style.colorScheme = theme === "dark" ? "dark" : "light";
   if (persist) {
-    try { localStorage.setItem(STORAGE_KEY, theme); } catch { /* stockage facultatif */ }
+    sessionChoice = theme;
+    try { localStorage.setItem(preferenceKey, theme); } catch { /* stockage facultatif */ }
   }
   const button = document.querySelector("[data-theme-toggle]");
   if (!button) return;
@@ -27,6 +49,7 @@ function setTheme(theme, persist = false) {
     button.textContent = `◐ ${THEMES[theme]}`;
   }
   button.dataset.currentTheme = theme;
+  button.dataset.themeName = THEMES[theme];
   document.querySelectorAll('[name="cockpit-display-theme"]').forEach(input => { input.checked = input.value === theme; });
 }
 
@@ -250,6 +273,7 @@ picker.innerHTML = `<h2 id="cockpit-theme-title">Votre espace, vos couleurs</h2>
     <label><input type="radio" name="cockpit-display-theme" value="light"><span class="theme-swatch" data-swatch="light"></span><span><b>Clair</b><small>Blanc lumineux et bleu du lac.</small></span></label>
     <label><input type="radio" name="cockpit-display-theme" value="dark"><span class="theme-swatch" data-swatch="dark"></span><span><b>Sombre</b><small>Bleu profond et accents d’eau.</small></span></label>
     <label><input type="radio" name="cockpit-display-theme" value="paper"><span class="theme-swatch" data-swatch="paper"></span><span><b>Crème–terracotta</b><small>Papier chaud, terre cuite et verts de forêt.</small></span></label>
+    <label><input type="radio" name="cockpit-display-theme" value="liquid-glass"><span class="theme-swatch" data-swatch="liquid-glass"></span><span><b>Liquid Glass</b><small>Verre dépoli et reflets du lac.</small></span></label>
   </fieldset><form method="dialog"><button type="submit">Terminé</button></form>`;
 picker.addEventListener("change", event => {
   if (event.target.name === "cockpit-display-theme") setTheme(event.target.value, true);
@@ -269,15 +293,17 @@ function placeThemeToggle() {
   }
 }
 addEventListener("cockpit:content-ready", placeThemeToggle);
-addEventListener("cockpit:session-ready", placeThemeToggle);
+addEventListener("cockpit:session-ready", () => {
+  placeThemeToggle();
+  useThemeFor(document.querySelector("#cockpit-session"));
+});
 addEventListener("cockpit:session-ended", () => {
   // The session node is removed immediately after this event; preserve the picker.
   document.body.appendChild(button);
   button.classList.remove("in-session");
   if (picker.open) picker.close();
+  useThemeFor(null);
 });
 placeThemeToggle();
-setTheme(savedTheme() || (media.matches ? "dark" : "light"));
-media.addEventListener?.("change", (event) => {
-  if (!savedTheme()) setTheme(event.matches ? "dark" : "light");
-});
+useThemeFor(document.querySelector("#cockpit-session"));
+media.addEventListener?.("change", () => setTheme(preferredTheme()));

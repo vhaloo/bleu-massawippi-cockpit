@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" preserveAspectRatio="none">
+  <title>Massawippi · Lumière sur l’eau</title>
+  <defs>
+    <linearGradient id="sky" x2="0.93" y2="0.38">
+      <stop stop-color="#96d2ee"/><stop offset=".35" stop-color="#d6f3fa"/>
+      <stop offset=".67" stop-color="#bcddfa"/><stop offset=".94" stop-color="#91c6f0"/>
+    </linearGradient>
+    <radialGradient id="haze">
+      <stop stop-color="#ffefcd"/><stop offset=".27" stop-color="#ffe2cd" stop-opacity=".84"/>
+      <stop offset=".64" stop-color="#f6edf7" stop-opacity=".49"/><stop offset="1" stop-color="#f5f6fa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="far" x2=".1" y2="1">
+      <stop stop-color="#68a0d7"/><stop offset="1" stop-color="#b0dbe9"/>
+    </linearGradient>
+    <linearGradient id="near" x2="1" y2=".12">
+      <stop stop-color="#8ad7df"/><stop offset=".46" stop-color="#499cc0"/><stop offset="1" stop-color="#236998"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#dbf3fd"/><stop offset=".24" stop-color="#a1e1ea"/>
+      <stop offset=".56" stop-color="#83cfeb"/><stop offset=".83" stop-color="#52bdcf"/>
+      <stop offset="1" stop-color="#2089a5"/>
+    </linearGradient>
+    <linearGradient id="light" x2="1" y2="0">
+      <stop stop-color="white" stop-opacity="0"/><stop offset=".65" stop-color="#fff6de" stop-opacity=".89"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="silk" x1=".03" y1=".9" x2=".95" y2=".07">
+      <stop stop-color="#62f1df"/><stop offset=".23" stop-color="#1594ab"/>
+      <stop offset=".46" stop-color="#0c6a9e"/><stop offset=".77" stop-color="#5d96e0"/>
+      <stop offset="1" stop-color="#84eced"/>
+    </linearGradient>
+    <linearGradient id="crest" x2=".1" y2=".9">
+      <stop stop-color="#f7fffe" stop-opacity=".88"/><stop offset=".29" stop-color="#90f6ee" stop-opacity=".49"/>
+      <stop offset="1" stop-color="#26a2d1" stop-opacity=".03"/>
+    </linearGradient>
+    <linearGradient id="mist">
+      <stop stop-color="#d3f6fa" stop-opacity=".44"/><stop offset=".24" stop-color="#e8fafc" stop-opacity=".91"/>
+      <stop offset=".49" stop-color="#f5fbff" stop-opacity=".82"/><stop offset=".705" stop-color="#eff9ff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g id="dawn">
+    <path fill="url(#sky)" d="M0 0h1600v331H0z"/>
+    <ellipse fill="url(#haze)" cx="1116" cy="175" rx="510" ry="260"/>
+    <circle cx="1144" cy="165" r="39" fill="#fffcf0"/>
+    <path fill="url(#light)" transform="translate(-150)" d="M839 160q135-12 214-5l130 3-254 1zm439-19q180-9 298-1l-170 1z"/>
+  </g>
+  <g id="hills" transform="translate(-150)">
+    <path fill="url(#far)" d="M0 198 Q221 79 361 178T741 230C967 223 996 115 1091 152S1184 216 1261 200C1378 175 1404 118 1467 132S1540 135 1600 94Q1650 58 1750 95V332H0Z"/>
+    <path fill="url(#near)" opacity=".56" d="M0 162C219 223 315 143 413 147S682 277 823 246C960 216 979 160 1063 194C1195 248 1206 234 1269 236C1445 240 1482 146 1600 165Q1660 169 1750 136V323H0Z"/>
+    <path fill="url(#near)" d="M0 251Q116 132 191 172C370 262 620 283 749 250C911 208 938 197 1051 226S1163 285 1348 243C1510 205 1531 194 1600 182Q1660 168 1750 152V314H0Z"/>
+    <path fill="#12577e" d="M1120 309Q1236 275 1342 272C1456 264 1518 208 1600 222Q1670 234 1750 196V315Z"/>
+    <path fill="#216782" d="M0 228Q195 249 426 310H0Z"/>
+  </g>
+  <g id="lake">
+    <path fill="url(#water)" d="M0 308H1600V1000H0Z"/>
+    <path fill="url(#near)" opacity=".36" d="M0 310h1600v96c-108-23-209-55-314-65s-119-12-188 3c-115 29-199 20-313 0-138-27-241 38-398 20S168 320 0 390z"/>
+    <ellipse fill="url(#haze)" cx="1111" cy="334" rx="234" ry="158" opacity=".8"/>
+    <path fill="url(#light)" transform="translate(-150)" d="M832 311l727-3-404 7zm260 11 292 1-205 2zm-165 19 615-6-238 8zm299 13 240 1-179 3zm-337 29 590-5-246 8zm277 23 269 3-225 1zm-225 35 503-11-101 7zm133 35 295-5-148 6z"/>
+    <path fill="url(#mist)" d="M0 0H1600V1000H0Z"/>
+  </g>
+  <g id="currents">
+    <path fill="url(#crest)" d="M0 434C516 814 651 410 1040 606S1522 599 1600 502V1000H0Z"/>
+    <path fill="url(#silk)" opacity=".57" d="M0 603C348 485 575 876 1004 786S1396 576 1600 572V1000H0Z"/>
+    <path fill="url(#crest)" d="M0 603C348 485 575 876 1004 786S1396 576 1600 572C1379 602 1363 755 1043 829S262 518 0 643Z"/>
+    <path fill="url(#silk)" d="M0 841C520 912 568 531 1085 706S1424 901 1600 808V1000H0Z"/>
+    <path fill="url(#crest)" d="M0 841C520 912 568 531 1085 706S1424 901 1600 808V1000H0Z"/>
+    <path fill="url(#silk)" opacity=".64" d="M0 917C265 849 509 737 721 829S1357 954 1600 680V1000H0Z"/>
+    <path fill="url(#crest)" d="M0 946C315 869 499 719 733 817S1328 988 1600 680V1000H0Z"/>
+    <g fill="none" stroke="white">
+      <path opacity=".63" stroke-width="2" d="M0 841C520 912 568 531 1085 706S1424 901 1600 808"/>
+      <path opacity=".46" d="M0 860C514 894 564 501 1093 713S1468 912 1600 799"/>
+      <path opacity=".51" d="M0 946C315 869 499 719 733 817S1328 988 1600 680"/>
+    </g>
+  </g>
+</svg>

@@ -43,7 +43,7 @@ html[data-workspace="v2"] #cockpit-session.has-account-menu{position:sticky;padd
 #cockpit-theme-picker.account-settings .account-settings-tabs button[aria-selected="true"]{color:var(--account-accent);border-color:var(--account-line);background:var(--account-paper);box-shadow:0 2px 6px #102f4007}
 .account-settings [role="tabpanel"]{padding:24px;min-width:0}
 .account-settings [hidden]{display:none!important}
-#cockpit-theme-picker.account-settings fieldset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:0;padding:0;margin:0}
+#cockpit-theme-picker.account-settings fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border:0;padding:0;margin:0}
 #cockpit-theme-picker.account-settings legend{font-size:15px;font-weight:700;padding:0;margin-bottom:12px;color:var(--account-ink)}
 #cockpit-theme-picker.account-settings label{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:13px 11px;border:1px solid var(--account-line);border-radius:12px;color:var(--account-ink);background:var(--account-paper)}
 #cockpit-theme-picker.account-settings label input{position:absolute;right:11px;top:12px;width:17px;height:17px;margin:0;accent-color:var(--account-accent)}
