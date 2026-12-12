@@ -62,4 +62,71 @@ assert.equal(renewal.document.documentElement.dataset.theme, 'paper');
 themeButton.click(); assert.equal(opened, 2);
 assert.equal(renewal.document.querySelectorAll('#cockpit-theme-picker').length, 1);
 console.log('Barre : connexion tardive, événements répétés, fin de session et reconnexion sans doublon ni perte du sélecteur.');
-console.log('Thèmes : préférence conservée, trois choix exclusifs, stockage indisponible et thème système vérifiés.');
+console.log('Thèmes : préférence conservée, quatre choix exclusifs, stockage indisponible et thème système vérifiés.');
+
+const shared = boot('paper');
+const root = shared.document.documentElement;
+const sessionElement = shared.document.createElement('div');
+sessionElement.id = 'cockpit-session';
+shared.document.body.append(sessionElement);
+function enter(uid, initial = '') {
+  sessionElement.dataset.uid = uid;
+  sessionElement.dataset.defaultTheme = initial;
+  shared.emit('cockpit:session-ready');
+  assert.equal(shared.document.querySelectorAll('[data-theme-toggle]').length, 1);
+}
+const choices = [...shared.document.querySelectorAll('[name="cockpit-display-theme"]')];
+assert.deepEqual(choices.map(input => input.value), ['light', 'dark', 'paper', 'liquid-glass']);
+enter('owner', 'liquid-glass');
+assert.equal(root.dataset.theme, 'liquid-glass');
+assert.equal(root.style.colorScheme, 'light');
+assert.deepEqual(choices.filter(input => input.checked).map(input => input.value), ['liquid-glass']);
+assert.equal(shared.document.querySelector('[data-theme-toggle]').dataset.themeName, 'Liquid Glass');
+assert.equal(shared.storage.size, 1, 'Applying a default must not persist a choice');
+shared.listeners.forEach(fn => fn({matches:true}));
+assert.equal(root.dataset.theme, 'liquid-glass');
+shared.emit('cockpit:session-ended');
+assert.equal(root.dataset.theme, 'paper');
+enter('other');
+assert.equal(root.dataset.theme, 'paper');
+vm.runInContext('setTheme("dark", true)', shared.context);
+enter('owner', 'liquid-glass');
+assert.equal(root.dataset.theme, 'liquid-glass');
+vm.runInContext('setTheme("light", true)', shared.context);
+enter('other');
+assert.equal(root.dataset.theme, 'dark');
+enter('owner', 'liquid-glass');
+assert.equal(root.dataset.theme, 'light');
+assert.equal(shared.storage.get('bleu-massawippi-theme'), 'paper');
+const denied = boot(null, true);
+denied.document.body.insertAdjacentHTML('afterbegin', '<div id="cockpit-session" data-uid="example" data-default-theme="liquid-glass"></div>');
+denied.emit('cockpit:session-ready');
+assert.equal(denied.document.documentElement.dataset.theme, 'liquid-glass');
+vm.runInContext('setTheme("paper", true)', denied.context);
+denied.emit('cockpit:session-ready');
+denied.listeners.forEach(fn => fn({matches:true}));
+assert.equal(denied.document.documentElement.dataset.theme, 'paper');
+denied.emit('cockpit:session-ended');
+assert.equal(denied.document.documentElement.dataset.theme, 'dark');
+
+const source = file => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
+const shell = source('./index.html'), cache = source('./sw.js');
+const release = cache.match(/const RELEASE = "([^"]+)"/)[1];
+const styles = source('./assets/brand/liquid-glass.css');
+assert(shell.includes('./assets/brand/liquid-glass.css?v=' + release));
+assert(cache.includes('./assets/brand/liquid-glass.css?v=${RELEASE}'));
+assert(cache.includes('./assets/brand/lac-verre.svg'));
+assert(source('./assets/brand/lac-verre.svg').includes('<svg'));
+// Exercise the actual mapping without importing the UI or opening a Firebase session.
+const assignment = source('./cockpit-ui.js').match(/session\.dataset\.defaultTheme = [^;]+;/)[0];
+for (const [uid, expected] of [['owner', 'liquid-glass'], ['another-admin', ''], ['', '']]) {
+  const session = {dataset: {defaultTheme: 'liquid-glass'}};
+  vm.runInNewContext(assignment, {session, profile:{uid,role:'admin'}, INFRASTRUCTURE_ADMIN_UID:'owner'});
+  assert.equal(session.dataset.defaultTheme, expected);
+}
+assert.match(styles,/prefers-reduced-transparency: reduce/);
+assert.match(styles,/prefers-contrast: more/);
+assert.match(styles,/forced-colors: none/);
+assert.match(styles,/prefers-reduced-motion: no-preference/);
+assert(!styles.includes('https:'));
+console.log('✓ Liquid Glass personnel, isolement des sessions, préférence manuelle, stockage bloqué et ressources hors ligne.');
