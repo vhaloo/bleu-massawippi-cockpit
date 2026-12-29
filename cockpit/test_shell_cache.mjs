@@ -7,9 +7,9 @@ const release=source.match(/const RELEASE = "([^"]+)"/)[1];
 const cache={match:async key=>entries.get(url(key))?.clone(),put:async(key,value)=>entries.set(url(key),value),addAll:async()=>{}};
 let offline=false;
 vm.runInNewContext(source,{self:{location:{origin:'https://example.org'},registration:{scope},addEventListener:(type,fn)=>events[type]=fn},caches:{open:async()=>cache},URL,Response,fetch:async(request,options)=>{calls.push({url:url(request),options});if(offline)throw Error('offline');return new Response('network');}});
-async function request(relative,{method='GET',mode='cors',destination='script'}={}) {
+async function request(relative,{method='GET',mode='cors',destination='script',headers=new Headers()}={}) {
  const promises=[];let response;
- events.fetch({request:{url:url(relative),method,mode,destination},waitUntil:promise=>promises.push(promise),respondWith:value=>{response=Promise.resolve(value);}});
+ events.fetch({request:{url:url(relative),method,mode,destination,headers},waitUntil:promise=>promises.push(promise),respondWith:value=>{response=Promise.resolve(value);}});
  const result=response?await response:null;await Promise.all(promises);return result;
 }
 const module=`firebase-client.js?v=${release}`;
@@ -27,3 +27,16 @@ assert.equal((await request('firebase-client.js?v=unknown')).status,503,'No mixe
 assert.equal(await(await request('missing-route',{mode:'navigate',destination:'document'})).text(),'network','Navigation falls back to the cached current page');
 entries.clear();assert.equal((await request('missing-route',{mode:'navigate',destination:'document'})).status,503,'Never returns undefined when storage is empty');
 console.log('Service worker: immutable cache, fresh navigation, private/write bypass, exact releases and offline fallback verified.');
+
+offline=false;
+const previousSize = entries.size;
+for (let i=0; i<20; i++) await request('./?fiche='+i, {mode:'navigate',destination:'document'});
+assert.equal(entries.size, previousSize, 'Deep links must not create per-event entries.');
+assert.equal(await request('https://example.org/other/index.html'), null);
+assert.equal(await request(module,{headers:new Headers({Authorization:'Bearer demo'})}), null);
+assert.equal(await request(module,{headers:new Headers({Range:'bytes=0-10'})}), null);
+assert.equal(await request('data.json',{destination:''}),null);
+await request('other-module.js?v=old');
+assert.equal(entries.size,previousSize);
+await request(module);
+assert.equal(entries.size,previousSize+1);

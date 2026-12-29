@@ -1,5 +1,5 @@
-import { fetchCompletedActionTasksPage } from "./firebase-client.js?v=20261211-b120";
-import { renderCompletedActionTaskCard } from "./task-progress-ui.js?v=20261211-b120";
+import { fetchCompletedActionTasksPage } from "./firebase-client.js?v=20261229-b121";
+import { renderCompletedActionTaskCard } from "./task-progress-ui.js?v=20261229-b121";
 
 const historyState = {
   profile: null,

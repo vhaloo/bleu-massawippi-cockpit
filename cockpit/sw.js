@@ -2,8 +2,8 @@
 // Cela force l’activation du nouveau service worker et purge les modules
 // précédemment mis en cache, notamment firebase-client.js.
 const CACHE_PREFIX = "bleu-massawippi-cockpit-shell-";
-const RELEASE = "20261211-b120";
-const CACHE = "bleu-massawippi-cockpit-shell-v153";
+const RELEASE = "20261229-b121";
+const CACHE = "bleu-massawippi-cockpit-shell-v154";
 const SHELL = [
   `./read-diagnostics.mjs?v=${RELEASE}`,
   `./versioned-content.mjs?v=${RELEASE}`,
@@ -20,12 +20,18 @@ const SHELL = [
   './annie-requests.mjs?v=20261130-v2.36', './project-list-model.mjs?v=20261130-v2.36',
   `./feedback-widget.mjs?v=${RELEASE}`, `./editorial-cycle-guard.mjs?v=${RELEASE}`,
   `./event-context-window.mjs?v=${RELEASE}`, `./paginated-schedule.mjs?v=${RELEASE}`, `./inline-media-preview.mjs?v=${RELEASE}`, `./sharepoint-video.mjs?v=${RELEASE}`,
-  "./workspace-adapter.js?v=20261211-v2.39", "./workspace-v2.js?v=20261211-v2.39", "./workspace-v2.css?v=20261211-v2.39", "./workspace-model.mjs?v=20261211-v2.39",
-  "./", "./index.html", `./firebase-config.js?v=${RELEASE}`, `./theme.js?v=${RELEASE}`, `./motion.js?v=${RELEASE}`,
+  "./workspace-adapter.js?v=20261229-v2.40", "./workspace-v2.js?v=20261229-v2.40", "./workspace-v2.css?v=20261229-v2.40", "./workspace-model.mjs?v=20261229-v2.40",
+  "./index.html", `./firebase-config.js?v=${RELEASE}`, `./theme.js?v=${RELEASE}`, `./motion.js?v=${RELEASE}`,
   `./cockpit-ui.js?v=${RELEASE}`, `./content-layout.js?v=${RELEASE}`, `./calendar-export-tools.js?v=${RELEASE}`, `./internal-project-order.js?v=${RELEASE}`, `./firebase-client.js?v=${RELEASE}`, `./project-calendar-model.mjs?v=${RELEASE}`, `./project-calendar.js?v=${RELEASE}`, `./section-navigation.js?v=${RELEASE}`, `./publication-editor-schema.mjs?v=${RELEASE}`, `./editor-studio.js?v=${RELEASE}`, `./control-hints.js?v=${RELEASE}`, `./event-context-data.js?v=${RELEASE}`, `./action-items-ui.js?v=${RELEASE}`, `./notification-recipient.js?v=${RELEASE}`, `./client-health-ui.js?v=${RELEASE}`, `./admin-lazy-data.js?v=${RELEASE}`, `./admin-activity-summary.js?v=${RELEASE}`, `./media-choice-ui.js?v=${RELEASE}`, `./task-progress-ui.js?v=${RELEASE}`, `./completed-task-history.js?v=${RELEASE}`, `./monthly-snapshot-state.js?v=${RELEASE}`, `./view-mode.js?v=${RELEASE}`, `./clarity.css?v=${RELEASE}`, `./project-calendar.css?v=${RELEASE}`, `./view-mode.css?v=${RELEASE}`,
   `./assets/brand/liquid-glass.css?v=${RELEASE}`, "./assets/brand/lac-verre.svg",
   "./manifest.webmanifest", "./icon.svg", "./icons.svg", "./assets/brand/logo-bleu-massawippi-2024.png", "./assets/brand/cockpit-bleu-massawippi-lockup.svg", "./assets/brand/cockpit-bleu-massawippi-icon-192.png", "./assets/brand/cockpit-bleu-massawippi-icon-512.png", "./assets/strategy/reperes-cockpit-2x2.webp"
 ];
+
+// Only public, explicitly versioned shell assets are eligible. Never use a
+// deep link (which can include private identifiers) as a cache key.
+const scopeUrl = new URL(self.registration.scope);
+const indexUrl = new URL("./index.html", scopeUrl);
+const shellUrls = new Set(SHELL.map(resource => new URL(resource, scopeUrl).href));
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -50,26 +56,38 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const requestUrl = new URL(event.request.url);
   const sameOrigin = requestUrl.origin === self.location.origin;
-  // Authenticated Microsoft/Firebase traffic never goes through a public cache.
-  if (!sameOrigin) return;
-  const shellRequest = sameOrigin && (event.request.mode === "navigate" || ["script", "style", "worker"].includes(event.request.destination));
-  const immutableShell = event.request.mode !== 'navigate' && !/\.html$/.test(requestUrl.pathname)
-    && SHELL.some(resource => new URL(resource,self.registration.scope).href === requestUrl.href);
+  if (!sameOrigin || !requestUrl.pathname.startsWith(scopeUrl.pathname)) return;
+  if (event.request.headers?.has("authorization") || event.request.headers?.has("range")) return;
+  const navigation = event.request.mode === "navigate";
+  const shellRequest = navigation || ["script", "style", "worker"].includes(event.request.destination);
+  const page = navigation && [scopeUrl.pathname, indexUrl.pathname].includes(requestUrl.pathname);
+  const immutableShell = !navigation && !/\.html$/.test(requestUrl.pathname) && shellUrls.has(requestUrl.href);
+  if (!shellRequest && !immutableShell) return;
   event.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    if (immutableShell) { const cached = await cache.match(event.request); if (cached) return cached; }
-    return fetch(event.request, shellRequest ? { cache:"no-store" } : undefined).then((response) => {
-    if (response.ok && sameOrigin) {
-      const copy = response.clone();
-      event.waitUntil(cache.put(event.request, copy).catch(()=>{}));
+    // If the browser denies storage, keep the online application usable.
+    const cache = await caches.open(CACHE).catch(() => null);
+    if (immutableShell && cache) {
+      const cached = await cache.match(event.request).catch(() => null);
+      if (cached) return cached;
     }
-    return response;
-  }).catch(async () => {
-    const cached = await cache.match(event.request);
-    if (cached) return cached;
-    if (event.request.mode === "navigate") { const page = await cache.match("./index.html"); if (page) return page; }
-    return new Response("Ressource indisponible hors connexion.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
-  });
+    try {
+      const response = await fetch(event.request, shellRequest ? { cache:"no-store" } : undefined);
+      const policy = response.headers.get("Cache-Control") || "";
+      if (cache && (page || immutableShell) && response.ok && !response.redirected
+          && !/private|no-store/i.test(policy) && (!page || !requestUrl.search)) {
+        const key = page ? indexUrl.href : event.request;
+        event.waitUntil(cache.put(key, response.clone()).catch(() => {}));
+      }
+      return response;
+    } catch {
+      if (cache && navigation) {
+        const cached = await cache.match(indexUrl.href).catch(() => null);
+        if (cached) return cached;
+      }
+      return new Response("Ressource indisponible hors connexion.", {
+        status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" }
+      });
+    }
   })());
 });
 

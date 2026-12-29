@@ -307,3 +307,49 @@ assert.throws(() => parseTargetSpecs("scheduleItems/a/b"), /non permise/);
 }
 
 console.log("✓ admin_sync incrémental : 9 contrats vérifiés");
+
+// The real SDK retains sub-millisecond cursors. Simulate a one-document
+// budget, a restart from JSON and an edit to an omitted field.
+{
+  const { Timestamp } = await import("firebase-admin/firestore");
+  const { dailyDefinitions } = await import("./admin_sync.js");
+  const definitions = dailyDefinitions().filter(d => d.name === "mediaLinks");
+  assert(!definitions[0].fields.includes("previewDataUrl"));
+  for (const entry of dailyDefinitions()) {
+    if (entry.fields) assert(entry.fields.includes(entry.timestampField));
+    if (["comments","tasks","actionItems","changeArchive"].includes(entry.name)) assert.equal(entry.fields, undefined);
+  }
+  const when = new Timestamp(1735689600, 123456789);
+  const revision = n => new Timestamp(1735689600, 234567890 + n);
+  const documents = ["aa","bb"].map(id=>({id,updateTime:revision(0),fields:{
+    updatedAt:when, label:"Été", approvedBy:"direction", eventId:"abc",stage:"final",
+    note:"ok",previewDataUrl:"large private preview",selectedFinal:true
+  }}));
+  const db = { collection: () => ({
+    where(){return this;},orderBy(){return this;},
+    select(...fields){this.fields=fields;return this;},
+    startAfter(cursor,id){assert(cursor.isEqual(when));this.after=id;return this;},
+    limit(n){this.cap=n;return this;},
+    get(){
+      const docs=documents.filter(x=>!this.after||x.id>this.after).slice(0,this.cap)
+        .map(d=>({id:d.id,updateTime:d.updateTime,data:()=>Object.fromEntries(
+          Object.entries(d.fields).filter(([key])=>this.fields.includes(key))
+        )}));
+      return {docs,size:docs.length};
+    }
+  })};
+  const run = (prev,cap) => readIncrementalCollections({ db,FieldPath,Timestamp,definitions,
+    checkpoint:prev?{collections:JSON.parse(JSON.stringify(prev.collectionCheckpoints))}:null,
+    baselineDate:new Date("2024-12-31"),upperBound:new Date("2025-01-01T00:00:01Z"),
+    overlapSeconds:60,pageSize:1,readCap:cap });
+  const first = await run(null,1), rest = await run(first,3), full = await run(null,3);
+  assert.equal(first.complete,false);
+  assert.equal(rest.complete,true);
+  assert.deepEqual(rest.rowsByCollection.mediaLinks.map(x=>x.id),["bb"]);
+  assert.equal(full.rowsByCollection.mediaLinks.length,2);
+  assert(!("previewDataUrl" in full.rowsByCollection.mediaLinks[0]));
+  assert.deepEqual(buildSummary(full.rowsByCollection,{}),buildSummary({mediaLinks:documents.map(({id,fields})=>({id,...fields}))},{}));
+  assert.equal((await run(full,3)).metrics.documentsEmitted,0);
+  documents[1].updateTime=revision(1);
+  assert.deepEqual((await run(full,3)).rowsByCollection.mediaLinks.map(x=>x.id),["bb"]);
+}

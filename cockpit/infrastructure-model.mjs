@@ -24,3 +24,32 @@ export function metricWindow(snapshot,type,days=14) {
 }
 export function summarizeMetric(points,kind='DELTA') {return points.length ? kind==='GAUGE'?points.at(-1).value:points.reduce((sum,point)=>sum+point.value,0):null;}
 export function catalogueReduction(before,after){return before>0&&after>=0?Math.max(0,(1-after/before)*100):null;}
+
+// A missing day is not a zero. A daily value belongs to the interval ending
+// at "at", not to the following midnight. Retain gaps in the horizontal axis.
+export function dailyActivity(points, endTime, days) {
+  const day = 86400000;
+  const end = Date.parse(endTime);
+  if (!Number.isFinite(end) || !Number.isInteger(days) || days < 1 || days > 31) return null;
+  const slots = new Array(days).fill(null);
+  let peak = null;
+  for (const point of points) {
+    const at = Date.parse(point.at);
+    const slot = days - 1 - (end - at) / day;
+    if (!Number.isInteger(slot) || slot < 0 || slot >= days || slots[slot]
+        || finiteMetric(point.value) === null) return null;
+    const start = at - day;
+    if (point.start && Date.parse(point.start) !== start) return null;
+    const entry = { ...point, start: new Date(start).toISOString(), slot };
+    slots[slot] = entry;
+    if (!peak || entry.value > peak.value) peak = entry;
+  }
+  const complete = slots.every(Boolean);
+  let change = null;
+  if (complete && days === 14) {
+    const before = summarizeMetric(slots.slice(0, 7));
+    const after = summarizeMetric(slots.slice(7));
+    if (before > 0) change = (after / before - 1) * 100;
+  }
+  return { slots, peak, change, complete, count: points.length };
+}

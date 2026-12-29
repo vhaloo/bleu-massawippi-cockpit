@@ -1,9 +1,9 @@
 import { prioritySection, priorityText, assertPriorityWrite } from './philanthropy-priorities.mjs?v=20261112-priority1';
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
-import {createReadDiagnostics} from './read-diagnostics.mjs?v=20261211-b120';
-import {createContentStore, createVersionedContentReader} from './versioned-content.mjs?v=20261211-b120';
-import { mediaSelectionBlocked } from "./media-choice-ui.js?v=20261211-b120";
-import { CACHE_PREFERENCE_KEY, readCachePreference, wantsPersistentCache, readAuthCacheRecovery, prepareAuthCacheRecovery, clearAuthCacheRecovery } from "./cache-policy.mjs?v=20261211-b120";
+import {createReadDiagnostics} from './read-diagnostics.mjs?v=20261229-b121';
+import {createContentStore, createVersionedContentReader} from './versioned-content.mjs?v=20261229-b121';
+import { mediaSelectionBlocked } from "./media-choice-ui.js?v=20261229-b121";
+import { CACHE_PREFERENCE_KEY, readCachePreference, wantsPersistentCache, readAuthCacheRecovery, prepareAuthCacheRecovery, clearAuthCacheRecovery } from "./cache-policy.mjs?v=20261229-b121";
 import { ANNIE_UID, REQUEST_PAGE_SIZE } from "./annie-requests.mjs?v=20261130-v2.36";
 import {
   getAuth,
@@ -45,14 +45,14 @@ import {
   serverTimestamp,
   Timestamp
 } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
-import { normalizePublicationDraft, schedulePayloadFromDraft, socialCaptionError, validatePublicationDraft } from "./publication-editor-schema.mjs?v=20261211-b120";
-import { assertPublicationNotCompleted } from "./editorial-cycle-guard.mjs?v=20261211-b120";
-import { observePaginatedSchedule } from "./paginated-schedule.mjs?v=20261211-b120";
-import { observeAuthProfiles } from "./auth-profile-session.mjs?v=20261211-b120";
-import { normalizeProjectCalendarEvent, normalizeProjectEventProposal } from "./project-calendar-model.mjs?v=20261211-b120";
-import { mediaCatalogQuery, mediaCatalogMarker, mediaPreviewRevision, mediaCatalogCache, clearMediaCatalogCache, observeMediaCatalog, decodeFirestoreValue } from "./media-catalog.mjs?v=20261211-b120";
-import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261211-b120";
-import { INFRASTRUCTURE_ADMIN_UID, INFRASTRUCTURE_DOCUMENT } from "./infrastructure-model.mjs?v=20261211-b120";
+import { normalizePublicationDraft, schedulePayloadFromDraft, socialCaptionError, validatePublicationDraft } from "./publication-editor-schema.mjs?v=20261229-b121";
+import { assertPublicationNotCompleted } from "./editorial-cycle-guard.mjs?v=20261229-b121";
+import { observePaginatedSchedule } from "./paginated-schedule.mjs?v=20261229-b121";
+import { observeAuthProfiles } from "./auth-profile-session.mjs?v=20261229-b121";
+import { normalizeProjectCalendarEvent, normalizeProjectEventProposal } from "./project-calendar-model.mjs?v=20261229-b121";
+import { mediaCatalogQuery, mediaCatalogMarker, mediaPreviewRevision, mediaCatalogCache, clearMediaCatalogCache, observeMediaCatalog, decodeFirestoreValue } from "./media-catalog.mjs?v=20261229-b121";
+import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261229-b121";
+import { INFRASTRUCTURE_ADMIN_UID, INFRASTRUCTURE_DOCUMENT } from "./infrastructure-model.mjs?v=20261229-b121";
 const config = globalThis.COCKPIT_FIREBASE_CONFIG || {};
 const required = ["apiKey", "authDomain", "projectId", "messagingSenderId", "appId"];
 const roles = new Set(["director", "admin", "viewer"]);
@@ -195,31 +195,42 @@ function trackedOnSnapshot(name, reference, onNext, onError, { includeMetadataCh
   diagnostics.activeListeners = activeListenerNames.size;
   emitDiagnostics();
   let closed = false;
-  const unsubscribe = onSnapshot(
-    reference,
-    { includeMetadataChanges },
-    (snapshot) => {
-      readDiagnostics.record(name,snapshot);
-      const size = Number.isFinite(snapshot?.size) ? snapshot.size : snapshot?.exists?.() ? 1 : 0;
-      diagnostics.deliveredDocuments += size;
-      if (snapshot?.metadata?.fromCache) diagnostics.deliveredFromCache += size;
-      else diagnostics.lastServerSyncAt = new Date().toISOString();
-      emitDiagnostics();
-      onNext(snapshot);
-    },
-    (error) => {
-      recordClientError(error);
-      onError?.(error);
-    }
-  );
-  return () => {
-    if (closed) return;
+  function retire() {
+    if (closed) return false;
     closed = true;
     activeListenerNames.delete(listenerId);
     diagnostics.activeListeners = activeListenerNames.size;
     emitDiagnostics();
-    unsubscribe();
-  };
+    return true;
+  }
+  let unsubscribe;
+  try {
+    unsubscribe = onSnapshot(
+      reference,
+      { includeMetadataChanges },
+      snapshot => {
+        if (closed) return;
+        readDiagnostics.record(name,snapshot);
+        const size = Number.isFinite(snapshot?.size) ? snapshot.size : snapshot?.exists?.() ? 1 : 0;
+        diagnostics.deliveredDocuments += size;
+        if (snapshot?.metadata?.fromCache) diagnostics.deliveredFromCache += size;
+        else diagnostics.lastServerSyncAt = new Date().toISOString();
+        emitDiagnostics();
+        onNext(snapshot);
+      },
+      error => {
+        // A Firestore error is terminal. Do not count the dead listener or
+        // let an obsolete callback replace the currently selected context.
+        if (!retire()) return;
+        recordClientError(error);
+        onError?.(error);
+      }
+    );
+  } catch (error) {
+    retire();
+    throw error;
+  }
+  return () => { if (retire()) unsubscribe(); };
 }
 
 function withTimeout(promise, message, timeoutMs = REQUEST_TIMEOUT_MS) {
@@ -1645,10 +1656,20 @@ export function subscribeMediaLinksForEvent(eventId, callback, onError) {
   requireConfigured();
   if (!/^[A-Za-z0-9_-]{3,160}$/.test(String(eventId || ""))) throw new Error("Événement média invalide.");
   const mediaQuery = query(collection(db, "mediaLinks"), where("eventId", "==", eventId), orderBy("createdAt", "desc"), limit(40));
+  const uid = auth.currentUser?.uid;
   return trackedOnSnapshot(
     `mediaLinks:${eventId}`,
     mediaQuery,
-    (snapshot) => callback(snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))),
+    snapshot => {
+      if (!uid || auth.currentUser?.uid !== uid) return;
+      callback(snapshot.docs.map(item => {
+        const row = { id: item.id, ...item.data() };
+        // The open event already delivered the preview. The gallery can use
+        // that same revision without another cache or network lookup.
+        if (row.previewDataUrl) rememberMediaPreview(row);
+        return row;
+      }));
+    },
     onError
   );
 }
@@ -1671,25 +1692,62 @@ async function readInfrastructureDocument(id,signal) {
   const raw=await response.json();if(auth.currentUser?.uid!==user.uid)throw new DOMException('Session fermée.','AbortError');
   return Object.fromEntries(Object.entries(raw.fields||{}).map(([key,value])=>[key,decodeFirestoreValue(value)]));
 }
+// A version is immutable. Always verify the current pointer and administrator
+// before reusing the single entry retained in this signed-in session.
+async function loadInfrastructureVersion(id, signal) {
+  infrastructureReference();
+  if (infrastructureSnapshotCache.has(id)) return infrastructureSnapshotCache.get(id);
+  const row = await readInfrastructureDocument(id, signal);
+  if (signal.aborted) throw new DOMException('Lecture annulée.', 'AbortError');
+  if (!row.snapshot) return null;
+  infrastructureSnapshotCache.clear();
+  infrastructureSnapshotCache.set(id, row.snapshot);
+  return row.snapshot;
+}
+
 export function subscribeAdminInfrastructure(callback,onError) {
-  let stopped=false,generation=0,controller=null,latest='';
-  const stop=trackedOnSnapshot('admin-infrastructure',infrastructureReference(),snapshot=>{
-    if(snapshot.metadata.fromCache || stopped)return;
-    const id=snapshot.data()?.versionId || '';
-    if(!id){callback(null);return;}if(id===latest)return;latest=id;
-    controller?.abort();controller=new AbortController();const current=++generation;
-    const cached=infrastructureSnapshotCache.get(id);
-    const request=cached?Promise.resolve(cached):readInfrastructureDocument(id,controller.signal).then(row=>row.snapshot||null);
-    request.then(value=>{if(stopped||current!==generation)return;infrastructureSnapshotCache.clear();infrastructureSnapshotCache.set(id,value);callback(value);}).catch(error=>{if(!stopped&&error.name!=='AbortError')onError?.(error);});
-  },onError,{includeMetadataChanges:true});
-  return()=>{stopped=true;generation++;controller?.abort();stop();};
+  let stopped = false, generation = 0, controller = null, latest;
+  function invalidate() {
+    generation++;
+    controller?.abort();
+    controller = null;
+  }
+  const stop = trackedOnSnapshot('admin-infrastructure', infrastructureReference(), snapshot => {
+    if (snapshot.metadata.fromCache || stopped) return;
+    const id = snapshot.data()?.versionId || '';
+    if (id === latest) return;
+    invalidate();
+    latest = id;
+    if (!id) {
+      infrastructureSnapshotCache.clear();
+      callback(null);
+      return;
+    }
+    controller = new AbortController();
+    const current = generation;
+    loadInfrastructureVersion(id, controller.signal).then(value => {
+      if (stopped || current !== generation) return;
+      if (!value) latest = undefined;
+      callback(value);
+    }).catch(error => {
+      if (stopped || current !== generation) return;
+      latest = undefined;
+      if (error.name !== 'AbortError') onError?.(error);
+    });
+  }, error => {
+    invalidate();
+    infrastructureSnapshotCache.clear();
+    onError?.(error);
+  }, { includeMetadataChanges: true });
+  return () => { stopped = true; invalidate(); stop(); };
 }
 export async function refreshAdminInfrastructure() {
-  const pointer=await readInfrastructureDocument(INFRASTRUCTURE_DOCUMENT,AbortSignal.timeout(15000));
-  if(!pointer.versionId)return null;
-  const row=await readInfrastructureDocument(pointer.versionId,AbortSignal.timeout(15000));
-  infrastructureSnapshotCache.clear();infrastructureSnapshotCache.set(pointer.versionId,row.snapshot||null);
-  return row.snapshot||null;
+  const pointer = await readInfrastructureDocument(INFRASTRUCTURE_DOCUMENT, AbortSignal.timeout(15000));
+  if (!pointer.versionId) {
+    infrastructureSnapshotCache.clear();
+    return null;
+  }
+  return loadInfrastructureVersion(pointer.versionId, AbortSignal.timeout(15000));
 }
 
 export async function writeAuditLog(sectionId, action, profile) {
