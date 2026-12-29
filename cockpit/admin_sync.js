@@ -311,7 +311,18 @@ function readRecent(collectionName) {
   return definition;
 }
 
-function dailyDefinitions() {
+// Only the daily summary can omit these fields. Targeted reads, the archive and
+// backups always retain full records. Keep the masks in sync with buildSummary.
+const SUMMARY_FIELDS = {
+  scheduleItems: "id title dateKey dateIso tasksValentin tasksAnnie calendarTime calendarDurationMinutes calendarLocation calendarCost status deleted updatedAt",
+  mediaLinks: "id eventId label url kind stage note archived selectedFinal approvedBy authorLabel createdAt updatedAt",
+  privateContentVersions: "id kind contentHash source createdAt css html script",
+  workflowStates: "id eventId stage updatedByLabel updatedAt",
+  editorialDecisions: "id eventId decision updatedByLabel updatedAt",
+  auditLogs: "id action sectionId userUid createdAt"
+};
+
+export function dailyDefinitions() {
   return [
     readRecent("scheduleItems"),
     readRecent("comments"),
@@ -329,7 +340,10 @@ function dailyDefinitions() {
     readRecent("internalProjectStates"),
     readRecent("projectEventProposals"),
     readRecent("projectCalendarEvents")
-  ];
+  ].map(definition => {
+    const mask = SUMMARY_FIELDS[definition.name];
+    return mask ? { ...definition, fields: mask.split(" ") } : definition;
+  });
 }
 
 function makeReadBudget(limit) {
@@ -373,6 +387,7 @@ function rawDocument(document) {
 export async function readIncrementalCollections({
   db,
   FieldPath,
+  Timestamp,
   definitions,
   checkpoint,
   baselineDate,
@@ -390,7 +405,12 @@ export async function readIncrementalCollections({
       && previous?.cursor?.kind === "document"
       && cursorDate
       && typeof previous.cursor.id === "string"
-      ? { timestamp: cursorDate, id: previous.cursor.id }
+      ? {
+          timestamp: Timestamp && Number.isInteger(previous.cursor.seconds) && Number.isInteger(previous.cursor.nanoseconds)
+            ? new Timestamp(previous.cursor.seconds, previous.cursor.nanoseconds)
+            : cursorDate,
+          id: previous.cursor.id
+        }
       : null;
     const lowerBound = cursorDate
       ? new Date(Math.max(baselineDate.valueOf(), cursorDate.valueOf() - overlapSeconds * 1000))
@@ -429,6 +449,7 @@ export async function readIncrementalCollections({
         .where(state.timestampField, "<=", upperBound)
         .orderBy(state.timestampField, "asc")
         .orderBy(FieldPath.documentId(), "asc");
+      if (state.fields) query = query.select(...state.fields);
       if (state.continuation) {
         query = query.startAfter(state.continuation.timestamp, state.continuation.id);
       }
@@ -441,11 +462,26 @@ export async function readIncrementalCollections({
         const timestamp = dateValue(data[state.timestampField]);
         if (!timestamp) continue;
         const timestampIso = timestamp.toISOString();
-        const fingerprint = stableFingerprint(data);
+        // updateTime is returned even for masked documents. A change to an
+        // omitted field must still be visible during the overlap window.
+        const fingerprint = stableFingerprint(state.fields && document.updateTime
+          ? { data, revision: [document.updateTime.seconds, document.updateTime.nanoseconds] }
+          : data);
         const key = `${document.id}\u0000${timestampIso}`;
         state.recentDocuments.set(key, { id: document.id, timestamp: timestampIso, fingerprint });
-        if (state.previousFingerprints.get(key) !== fingerprint) rowsByCollection[state.name].push(rawDocument(document));
-        state.lastReturned = { timestamp, id: document.id };
+        if (state.previousFingerprints.get(key) !== fingerprint) rowsByCollection[state.name].push({ id: document.id, ...data });
+        // Date truncates Firestore precision. A rounded cursor can reread the
+        // last record of a page indefinitely when the remaining budget is one.
+        const value = data[state.timestampField];
+        const precise = Number.isInteger(value?.seconds) && Number.isInteger(value?.nanoseconds);
+        state.lastReturned = {
+          timestamp: precise ? value : timestamp,
+          id: document.id,
+          cursor: {
+            timestamp: timestampIso, id: document.id, kind: "document",
+            ...(precise ? { seconds: value.seconds, nanoseconds: value.nanoseconds } : {})
+          }
+        };
       }
 
       if (snapshot.size < limit) {
@@ -476,7 +512,7 @@ export async function readIncrementalCollections({
     const cursor = state.exhausted
       ? { timestamp: upperBound.toISOString(), id: "", kind: "scan-boundary" }
       : state.lastReturned
-        ? { timestamp: state.lastReturned.timestamp.toISOString(), id: state.lastReturned.id, kind: "document" }
+        ? state.lastReturned.cursor
         : state.previous?.cursor || null;
     collectionCheckpoints[state.name] = {
       timestampField: state.timestampField,
@@ -792,7 +828,7 @@ async function finalizeRunDirectory(run, files, metadata) {
   return { manifest, manifestFile };
 }
 
-async function runIncrementalSync({ db, FieldPath, app, env, outputDir, days, readCap, pageSize, overlapSeconds }) {
+async function runIncrementalSync({ db, FieldPath, Timestamp, app, env, outputDir, days, readCap, pageSize, overlapSeconds }) {
   const generatedAt = new Date();
   const projectId = effectiveProjectId(app, env);
   const checkpointPath = path.join(outputDir, ".admin-sync", "checkpoint.json");
@@ -809,6 +845,7 @@ async function runIncrementalSync({ db, FieldPath, app, env, outputDir, days, re
   const incremental = await readIncrementalCollections({
     db,
     FieldPath,
+    Timestamp,
     definitions: dailyDefinitions(),
     checkpoint: previousCheckpoint,
     baselineDate,
@@ -1134,7 +1171,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   await fs.mkdir(syncOutputRoot, { recursive: true });
   const releaseLock = await acquireLock(path.join(syncOutputRoot, ".admin-sync.lock"));
   try {
-    const [{ applicationDefault, getApp, getApps, initializeApp }, { FieldPath, getFirestore }] = await Promise.all([
+    const [{ applicationDefault, getApp, getApps, initializeApp }, { FieldPath, Timestamp, getFirestore }] = await Promise.all([
       import("firebase-admin/app"),
       import("firebase-admin/firestore")
     ]);
@@ -1145,7 +1182,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     } else if (targetMode) {
       await runTargetRead({ db, FieldPath, app, env, outputDir, readCap, targets, mediaReconcile: args.get("media-reconcile") || null });
     } else {
-      await runIncrementalSync({ db, FieldPath, app, env, outputDir, days, readCap, pageSize, overlapSeconds });
+      await runIncrementalSync({ db, FieldPath, Timestamp, app, env, outputDir, days, readCap, pageSize, overlapSeconds });
     }
   } finally {
     await releaseLock();

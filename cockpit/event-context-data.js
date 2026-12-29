@@ -1,4 +1,4 @@
-import { subscribeCommentsForSection, subscribeMediaLinksForEvent } from "./firebase-client.js?v=20261211-b120";
+import { subscribeCommentsForSection, subscribeMediaLinksForEvent } from "./firebase-client.js?v=20261229-b121";
 
 const validId = (value) => /^[A-Za-z0-9_-]{3,160}$/.test(String(value || ""));
 
@@ -24,17 +24,20 @@ export function createEventContextController({ enabled, onRows, onError }) {
     stop();
     currentId = id;
     const activeGeneration = generation;
+    const handleError = error => {
+      if (currentId === id && generation === activeGeneration) onError?.(error);
+    };
     try {
       unsubscribes.push(subscribeCommentsForSection(id, (rows) => {
         if (currentId !== id || generation !== activeGeneration) return;
         snapshots.set("comments", rows);
         onRows?.("comments", id, rows);
-      }, onError));
+      }, handleError));
       unsubscribes.push(subscribeMediaLinksForEvent(id, (rows) => {
         if (currentId !== id || generation !== activeGeneration) return;
         snapshots.set("media", rows);
         onRows?.("media", id, rows);
-      }, onError));
+      }, handleError));
     } catch (error) {
       onError?.(error);
       stop();

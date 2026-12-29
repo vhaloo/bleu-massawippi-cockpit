@@ -70,3 +70,15 @@ Ajouter `test:versioned-content` et `test_shell_cache.mjs` aux contrôles ci-des
 **Gratuité :** Spark limite les services aux quotas gratuits et peut interrompre le service lorsqu’ils sont dépassés. Blaze garde une facturation possible au-delà des franchises; ni ce cache, ni les compteurs, ni une alerte de budget ne constituent un plafond bancaire. Ne pas basculer un projet ayant déjà dépassé sa franchise mensuelle sans exposer le risque d’interruption et obtenir la décision correspondante. Sources : [forfaits Firebase](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans), [quotas Firestore](https://firebase.google.com/docs/firestore/quotas).
 
 Exécuter `test:media-catalog`, `test:infrastructure`, `test:resilience`, `test:workspace-v2`, `test:media-rules`, puis l'audit complet. Les nouveaux fichiers sont explicitement copiés dans le workflow Pages. Les règles restent inchangées. Le retour arrière du code rétablit le chargement antérieur sans migration de données. Les relevés privés peuvent rester archivés sans affecter les publications; conserver le manifeste de sauvegarde et le commit de départ.
+
+## Lire les mesures et contrôler les économies
+
+Les graphiques utilisent le début de chaque journée UTC. Un jour manquant reste vide. Le pourcentage compare les sept derniers jours aux sept précédents si les quatorze valeurs existent et si la première semaine dépasse zéro. Pour une jauge, le nombre en tête correspond au maximum de la période.
+
+Le relevé de facturation garde ses dates propres. Si le service des budgets est indisponible, le montant affiché est le dernier seuil connu. Actualiser le tableau relit le pointeur privé et vérifie les droits. Une version identique peut ensuite être réutilisée en mémoire pendant la session. Aucun accès public ni tâche de fond supplémentaire n’est requis.
+
+La synchronisation courante demande uniquement les champs utilisés pour les résumés de six collections. Les journaux de modification, les demandes, les tâches, les exports complets et les lectures ciblées restent intégraux. La date de révision du document reste prise en compte même si seul un champ omis a changé. Les anciens points de reprise restent lisibles. Une révision déjà présente dans la fenêtre de chevauchement peut réapparaître une fois au changement de format.
+
+Le bloc facultatif `summaryComparison` du relevé privé compare le volume JSON complet et celui des champs retenus sur une même période. Il faut contrôler que les résumés sont identiques avant de renseigner ce bloc. Ce calcul ne mesure ni la compression sur le réseau ni une diminution des lectures facturées.
+
+Les contrôles de régression couvrent les pages de calendrier, les changements de contexte, les fermetures de session, les délais de mise à jour et la consultation hors ligne. Lancer `npm run test:sync`, `npm run test:infrastructure`, `npm run test:paginated-schedule`, `npm run test:resilience` et `npm run test:shell` avant la suite complète.

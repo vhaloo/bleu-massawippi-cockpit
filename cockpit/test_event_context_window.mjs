@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { mergeEventWindow } from "./event-context-window.mjs";
+import { changedEventIds, mergeEventWindow, createEventCardUpdater } from "./event-context-window.mjs";
 
 const recent = [{ id: "new", eventId: "open" }, { id: "other", eventId: "other" }];
 const full = { eventId: "open", rows: [{ id: "new", eventId: "open" }, { id: "approved-old", eventId: "open" }] };
@@ -25,8 +25,8 @@ assert.equal((context.match(/generation !== activeGeneration/g) || []).length, 2
 // Execute the real controller with local listeners only: no Firebase/network.
 const listeners = { comments: [], media: [] };
 let closed = 0;
-const subscribe = kind => (eventId, callback) => {
-  listeners[kind].push({ eventId, callback });
+const subscribe = kind => (eventId, callback, error) => {
+  listeners[kind].push({ eventId, callback, error });
   return () => { closed++; };
 };
 const factory = new Function("subscribeCommentsForSection", "subscribeMediaLinksForEvent",
@@ -66,3 +66,64 @@ assert.equal(listeners.media.length, 3);
 createController({ enabled: false }).activate("valid-event");
 assert.equal(listeners.media.length, 3);
 console.log("✓ 27 contrôles contexte : média approuvé ancien, fenêtre partielle, commentaires, réponses tardives, retour au même dossier, vide autoritaire et arrêt");
+
+const errors=[];
+const isolate=createController({enabled:true,onError:err=>errors.push(err)});
+isolate.activate('old-event');
+const obsolete=listeners.comments.at(-1);
+isolate.activate('new-event');
+obsolete.error('stale');
+listeners.media.at(-1).error('current');
+isolate.stop();
+listeners.media.at(-1).error('stopped');
+assert.deepEqual(errors,['current']);
+
+const previous = new Map(Array.from({length:208},(_,i)=>[String(i),[{id:String(i),time:new Date(1),tags:['x','y']}]]));
+const next=structuredClone(previous);
+assert.equal(changedEventIds(previous,next).size,0);
+next.get('55')[0].tags.reverse();
+assert.deepEqual([...changedEventIds(previous,next)],['55']);
+next.delete('60');next.set('new',[]);
+assert.deepEqual([...changedEventIds(previous,next)].sort(),['55','60','new']);
+const cards=[...previous.keys()].map(id=>({dataset:{itemId:id}}));
+const eventState={commentsByEvent:previous,mediaDecisions:new Map(),workflows:new Map(),decisions:new Map()};
+const calls=[];
+const collect=kind=>card=>calls.push([kind,card.dataset.itemId]);
+const runUpdate=createEventCardUpdater({
+  state:eventState, document:{querySelectorAll:()=>cards},
+  renderMediaForCard:collect('media'),renderWorkflow:collect('workflow'),
+  renderCommentThread:collect('thread'),renderEditorialDecision:collect('decision')
+});
+runUpdate('commentsByEvent',structuredClone(previous));
+assert.deepEqual(calls,[]);
+runUpdate('commentsByEvent',next);
+assert.deepEqual(calls.filter(call=>call[0]==='thread'),[['thread','55'],['thread','60']]);
+calls.length=0;
+runUpdate('mediaDecisions',new Map([['7',{approved:true}]]));
+assert.deepEqual(calls,[['media','7'],['workflow','7']]);
+calls.length=0;
+runUpdate('decisions',new Map([['9',{decision:'chosen'}]]));
+assert.deepEqual(calls,[['decision','9']]);
+
+// Exercise terminal errors and late deliveries without opening a connection.
+const clientSource=fs.readFileSync(new URL('./firebase-client.js',import.meta.url),'utf8');
+const track=clientSource.slice(clientSource.indexOf('function trackedOnSnapshot('),
+  clientSource.indexOf('\n}',clientSource.indexOf('function trackedOnSnapshot('))+2);
+const active=new Map(), metrics={ deliveredDocuments:0,deliveredFromCache:0 };
+let deliver, fail, unsubscribed=0, delivered=0, failed=0;
+const tracked=new Function('activeListenerNames','diagnostics','onSnapshot',
+  'const readDiagnostics={listenerStarted(){},record(){}}; let listenerSequence=0; function emitDiagnostics(){} function recordClientError(){} '+track+'; return trackedOnSnapshot;')(
+  active,metrics,(ref,opts,next,error)=>{
+    if(ref==='bad')throw new Error('refused');
+    deliver=next;fail=error;
+    return ()=>{unsubscribed++;};
+  });
+assert.throws(()=>tracked('event','bad'),/refused/);
+assert.equal(active.size,0);
+const close=tracked('event','current',()=>delivered++,()=>failed++);
+deliver({size:1});fail(new Error());fail(new Error());deliver({size:1});
+close();
+assert.deepEqual([active.size,metrics.activeListeners,failed,delivered],[0,0,1,1]);
+const stopLive=tracked('event','another',()=>delivered++,()=>failed++);
+stopLive();stopLive();deliver({size:1});fail(new Error());
+assert.deepEqual([active.size,unsubscribed,failed,delivered],[0,1,1,1]);

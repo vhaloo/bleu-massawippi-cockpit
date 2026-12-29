@@ -112,7 +112,7 @@ assert.equal(harness.reloadCount(), 1, "Le clic doit provoquer une seule recharg
 
 const workerHandlers = new Map();
 vm.runInNewContext(workerSource, {
-  self: { addEventListener(type, handler) { workerHandlers.set(type, handler); } },
+  self: { registration: { scope: "https://example.org/cockpit/" }, addEventListener(type, handler) { workerHandlers.set(type, handler); } },
   caches: {},
   fetch() {},
   URL,

@@ -2,6 +2,7 @@
 // are retained. Decoded SDK JSON sizes are estimates, never billed wire bytes.
 export function createReadDiagnostics({now=()=>Date.now()}={}) {
   const sources=new Map(),events=[],starts=[];
+  const encoder=new TextEncoder();
   let serverBytes=0,cacheBytes=0;
   const sourceKey=name=>String(name||'lecture').split(':')[0].slice(0,60);
   function trim() {
@@ -22,7 +23,7 @@ export function createReadDiagnostics({now=()=>Date.now()}={}) {
       else if(snapshot?.exists?.())documents=[snapshot];
     } catch {return;}
     let bytes=0;
-    for(const document of documents)try{bytes+=new TextEncoder().encode(JSON.stringify(document.data())).byteLength;}catch{}
+    for(const document of documents)try{bytes+=encoder.encode(JSON.stringify(document.data())).byteLength;}catch{}
     if(!bytes)return;
     const key=sourceKey(name),row=sources.get(key)||{source:key,serverApproxBytes:0,cacheApproxBytes:0,documentDeliveries:0};
     row[cache?'cacheApproxBytes':'serverApproxBytes']+=bytes;row.documentDeliveries+=documents.length;sources.set(key,row);

@@ -5,7 +5,22 @@ export function observePaginatedSchedule({ subscribePage, onRows, onError, pageS
   if (!Number.isInteger(pageSize) || pageSize < 1) throw new Error('Invalid schedule page size.');
   const pages = new Map();
   let stopped = false;
-  const boundary = item => `${item.id}\n${String(item.data()?.dateIso || '')}`;
+  // Keep only the last decoded page. Firestore supplies a delta relative to
+  // that listener, including removals. Rebuild in snapshot order and drop
+  // entries absent from the new page, even when the boundary moves.
+  function decodePage(page, snapshot) {
+    let changed = null;
+    if (page.ready && typeof snapshot.docChanges === 'function') {
+      changed = new Set(snapshot.docChanges().map(change => change.doc.id));
+    }
+    const rows = new Map();
+    for (const item of snapshot.docs) {
+      const previous = page.rows.get(item.id);
+      rows.set(item.id, previous && changed && !changed.has(item.id)
+        ? previous : { id: item.id, ...item.data() });
+    }
+    return rows;
+  }
   function removeFrom(index) {
     for (const [number, page] of pages) if (number >= index) {
       pages.delete(number);
@@ -18,24 +33,26 @@ export function observePaginatedSchedule({ subscribePage, onRows, onError, pageS
     for (let number = 0; ; number++) {
       const page = pages.get(number);
       if (!page?.ready) return;
-      for (const item of page.docs) documents.set(item.id, { id: item.id, ...item.data() });
-      if (page.docs.length < pageSize) break;
+      for (const [id, row] of page.rows) documents.set(id, row);
+      if (page.rows.size < pageSize) break;
     }
     onRows([...documents.values()].sort((a, b) =>
       String(a.dateIso || a.dateKey || '').localeCompare(String(b.dateIso || b.dateKey || '')) || a.id.localeCompare(b.id)));
   }
-  function listen(number, cursor = null) {
-    const page = { ready: false, docs: [], cursorKey: cursor ? boundary(cursor) : '', unsubscribe: null };
+  function listen(number, cursor = null, cursorKey = '') {
+    const page = { ready: false, rows: new Map(), cursorKey, unsubscribe: null };
     pages.set(number, page);
     const unsubscribe = subscribePage(cursor, snapshot => {
       if (stopped || pages.get(number) !== page) return;
-      page.docs = snapshot.docs;
+      page.rows = decodePage(page, snapshot);
       page.ready = true;
-      if (page.docs.length === pageSize) {
-        const last = page.docs.at(-1);
-        if (pages.get(number + 1)?.cursorKey !== boundary(last)) {
+      if (snapshot.docs.length === pageSize) {
+        const last = snapshot.docs.at(-1);
+        const boundary = last.id + '\n' + String(page.rows.get(last.id)?.dateIso || '');
+        if (pages.get(number + 1)?.cursorKey !== boundary) {
           removeFrom(number + 1);
-          listen(number + 1, last);
+          listen(number + 1, last, boundary);
+          return; // The tail publishes once, even with synchronous adapters.
         }
       } else removeFrom(number + 1);
       publishComplete();

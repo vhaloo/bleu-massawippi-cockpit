@@ -28,3 +28,88 @@ let called=false;assert.equal(mountInfrastructure({document,window,profile:{uid:
 assert(infrastructureAlerts(null,{sdkRecentServerApproxBytes:33*1048576,listenerStartsRecent:61},now).some(row=>row.id.startsWith('traffic-')));
 assert(infrastructureAlerts(null,{listenerStartsRecent:61},now).some(row=>row.id.startsWith('listeners-')));
 console.log('Administration: exact admin identity, no data access for Annie, dated alerts, no notification prompt, deduplication, metric windows, unknown values, graphs, tabs, escaping and complete teardown verified.');
+
+const {dailyActivity}=await import('./infrastructure-model.mjs');
+const midnight=i=>new Date(Date.UTC(2026,11,i)).toISOString();
+const fortnight=Array.from({length:14},(_,i)=>({at:midnight(i+16),value:i<7?100:50}));
+const full=dailyActivity(fortnight,midnight(29),14);
+assert.equal(full.change,-50);
+assert.equal(full.peak.start,midnight(15));
+const sparse=dailyActivity(fortnight.slice(1),midnight(29),14);
+assert.equal(sparse.change,null);
+assert.equal(sparse.slots[0],null);
+assert.equal(sparse.slots[1].slot,1);
+assert.equal(dailyActivity([...fortnight,fortnight[0]],midnight(29),14),null);
+assert.equal(dailyActivity([{at:midnight(17),value:1,start:midnight(15)}],midnight(29),14),null);
+
+// A rapid burst of diagnostics repaints the current session once. A slow
+// refresh must not replace a newer value delivered by the live listener.
+{
+  const dom=parseHTML('<html><head></head><body></body></html>');
+  const win=dom.window, doc=dom.document;
+  const queue=[];
+  win.requestAnimationFrame=fn=>queue.push(fn);
+  win.cancelAnimationFrame=id=>{queue[id-1]=null;};
+  let resolveOld, receive, meter;
+  const panel=mountInfrastructure({
+    document:doc,window:win,profile:admin,
+    subscribeSnapshot(fn){receive=fn;fn(snapshot);},
+    subscribeDiagnostics(fn){meter=fn;},
+    refreshSnapshot:()=>new Promise(resolve=>{resolveOld=resolve;})
+  });
+  const box=doc.querySelector('dialog');
+  box.showModal=()=>{box.open=true;};box.close=()=>{box.open=false;};
+  panel.open();
+  for(let i=1;i<=50;i++)meter({mediaCatalogQueries:i});
+  assert.equal(queue.length,1);
+  queue[0]();
+  assert(box.textContent.includes('50 requête'));
+  box.querySelector('[data-infra-refresh]').click();
+  receive({...snapshot,billing:{...snapshot.billing,totalCad:123.45}});
+  resolveOld(snapshot);
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.match(box.textContent,/123,45/);
+  meter({mediaCatalogQueries:51});
+  panel.destroy();
+  assert.equal(queue.at(-1),null);
+}
+
+// Run the actual subscription adapter with an in-memory pointer and deferred
+// reads. Cached versions must still recheck the admin and the online pointer.
+{
+  const fs=await import('node:fs');
+  const client=fs.readFileSync(new URL('./firebase-client.js',import.meta.url),'utf8');
+  const adapter=client.slice(client.indexOf('async function loadInfrastructureVersion'),
+    client.indexOf('export async function writeAuditLog')).replaceAll('export ','');
+  const load=new Function('trackedOnSnapshot','infrastructureReference','readInfrastructureDocument',
+    'const INFRASTRUCTURE_DOCUMENT="pointer",infrastructureSnapshotCache=new Map();'+adapter+
+    ';return [subscribeAdminInfrastructure,refreshAdminInfrastructure];');
+  let allowed=true, receive, stopped=0, pointer='A';
+  const values=[],reads=[],waiting=new Map(),errors=[];
+  const [subscribe,refresh]=load((name,ref,onNext)=>{receive=onNext;return ()=>{stopped++;};},
+    ()=>{if(!allowed)throw Error("refus");return 'pointer';},
+    async id=>{
+      if(!allowed)throw Error('refus');
+      reads.push(id);
+      if(id==='pointer')return {versionId:pointer};
+      return new Promise(resolve=>waiting.set(id,()=>resolve({snapshot:{id}})));
+    });
+  const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
+  const emit=(id,cache=false)=>receive({data:()=>({versionId:id}),metadata:{fromCache:cache}});
+  const stop=subscribe(v=>values.push(v?.id??null),err=>errors.push(err));
+  emit('A',true);assert.equal(reads.length,0);
+  emit('A');emit('A');waiting.get('A')();await tick();
+  assert.deepEqual(values,['A']);
+  assert.deepEqual(await refresh(),{id:'A'});
+  assert.deepEqual(reads,['A','pointer']);
+  allowed=false;
+  await assert.rejects(refresh(),/refus/);
+  allowed=true;
+  emit('B');emit('');waiting.get('B')();await tick();
+  assert.deepEqual(values,['A',null]);
+  emit('C');emit('D');waiting.get('D')();waiting.get('C')();await tick();
+  assert.deepEqual(values,['A',null,'D']);
+  emit('E');stop();waiting.get('E')();await tick();
+  assert.deepEqual(values,['A',null,'D']);
+  assert.equal(errors.length,0);assert.equal(stopped,1);
+}

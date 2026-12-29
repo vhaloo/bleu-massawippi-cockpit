@@ -41,3 +41,27 @@ export function classifyMonthlyPostState({
 
   return workHasStarted ? monthlyPostStates.editing : monthlyPostStates.new;
 }
+
+const monthlySnapshotThemes = {
+  education: { symbol:"▣", color:"#227c9d" },
+  humanite: { symbol:"♥", color:"#d46a57" },
+  interaction: { symbol:"◆", color:"#7a67ad" },
+  nature: { symbol:"❧", color:"#3d8b66" },
+  prevention: { symbol:"✓", color:"#c47a24" },
+  patrimoine: { symbol:"⌛", color:"#8b6a45" },
+  actualite: { symbol:"●", color:"#b95353" },
+  science: { symbol:"✦", color:"#268a91" },
+  communaute: { symbol:"◎", color:"#b85d83" },
+  creatif: { symbol:"✎", color:"#8466a8" },
+  coulisses: { symbol:"◫", color:"#537384" },
+  humour: { symbol:"☀", color:"#aa7a16" }
+};
+
+export function monthlySnapshotTheme(value) {
+  const key = String(value || "Thème")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("fr-CA")
+    .replace(/[^a-z]/g, "");
+  return monthlySnapshotThemes[key] || { symbol:"●", color:"#527783" };
+}

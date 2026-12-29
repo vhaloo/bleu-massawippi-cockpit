@@ -1,9 +1,9 @@
-import { INFRASTRUCTURE_ADMIN_UID } from "./infrastructure-model.mjs?v=20261211-b120";
-import { buildFeedbackWidget } from "./feedback-widget.mjs?v=20261211-b120";
-import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261211-b120";
-import { mediaPreviewRevision } from "./media-catalog.mjs?v=20261211-b120";
-import { observeLazyMediaPreviews, MEDIA_PREVIEW_PLACEHOLDER } from "./lazy-media-preview.mjs?v=20261211-b120";
-import { sharePointVideoMarkup, patchVideoGallery, setupSharePointVideos, setupSharePointVideoLifecycle } from "./sharepoint-video.mjs?v=20261211-b120";
+import { INFRASTRUCTURE_ADMIN_UID } from "./infrastructure-model.mjs?v=20261229-b121";
+import { buildFeedbackWidget } from "./feedback-widget.mjs?v=20261229-b121";
+import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261229-b121";
+import { mediaPreviewRevision } from "./media-catalog.mjs?v=20261229-b121";
+import { observeLazyMediaPreviews, MEDIA_PREVIEW_PLACEHOLDER } from "./lazy-media-preview.mjs?v=20261229-b121";
+import { sharePointVideoMarkup, patchVideoGallery, setupSharePointVideos, setupSharePointVideoLifecycle } from "./sharepoint-video.mjs?v=20261229-b121";
 import {
   getClientState,
   waitForClientReady,
@@ -47,24 +47,24 @@ import {
   subscribeInternalProjectStates,
   setEditorialDecision,
   subscribeEditorialDecisions
-} from "./firebase-client.js?v=20261211-b120";
-import { createEventContextController } from "./event-context-data.js?v=20261211-b120";
-import { mergeEventWindow } from "./event-context-window.mjs?v=20261211-b120";
-import { clearPersonalActionItems, setupPersonalActionItems } from "./action-items-ui.js?v=20261211-b120";
-import { buildHealthWidget, clearHealthWidget } from "./client-health-ui.js?v=20261211-b120";
-import { startAdminLazyData, scheduleAdminLazyDataStop, clearAdminLazyData } from "./admin-lazy-data.js?v=20261211-b120";
-import { buildMediaChoiceModel, mediaAgreementPresentation, mediaImageChoicePresentation, mediaRightsNeedsConfirmation, mediaSelectionBlocked, synchronizeMediaInfoPanels, captureMediaDrafts, restoreMediaDrafts, renderMediaValidationPanel, openMediaValidationPanel, communicationsApprovalNeedsReview } from "./media-choice-ui.js?v=20261211-b120";
-import { workflowMarkup, renderWorkflowControls, actionTaskEmptyMarkup, actionTaskEstimate, actionTaskPriority, actionTaskShouldRemain, renderActionTaskCard, visibleActionTaskTarget, workflowSyncIsUsable } from "./task-progress-ui.js?v=20261211-b120";
-import { clearCompletedTaskHistory, completedTaskHistoryMarkup, invalidateCompletedTaskHistory, setupCompletedTaskHistory } from "./completed-task-history.js?v=20261211-b120";
-import { setupSectionNavigation } from "./section-navigation.js?v=20261211-b120";
-import { editorialRowsSignature, mergePostsWithScheduleRows } from "./publication-editor-schema.mjs?v=20261211-b120";
-import { bindPublicationCopyGuard, destroyPublicationStudio, initPublicationStudio, refreshPublicationStudio } from "./editor-studio.js?v=20261211-b120";
-import { setupControlHints } from "./control-hints.js?v=20261211-b120";
-import { classifyMonthlyPostState, monthlyPostStates } from "./monthly-snapshot-state.js?v=20261211-b120";
-import { setInternalProjectArchiveVisibility, sortInternalProjectsByUrgency } from "./internal-project-order.js?v=20261211-b120";
-import { clearProjectCalendar, setupProjectCalendar } from "./project-calendar.js?v=20261211-b120";
-import { buildPostCalendarIcs, buildWeeklyCoordinationIcs, downloadCalendarFile, parsePlanDate, profileTaskLabel } from "./calendar-export-tools.js?v=20261211-b120";
-import { positionStrategyContextAtBottom } from "./content-layout.js?v=20261211-b120";
+} from "./firebase-client.js?v=20261229-b121";
+import { createEventContextController } from "./event-context-data.js?v=20261229-b121";
+import { mergeEventWindow, createEventCardUpdater } from "./event-context-window.mjs?v=20261229-b121";
+import { clearPersonalActionItems, setupPersonalActionItems } from "./action-items-ui.js?v=20261229-b121";
+import { buildHealthWidget, clearHealthWidget } from "./client-health-ui.js?v=20261229-b121";
+import { startAdminLazyData, scheduleAdminLazyDataStop, clearAdminLazyData } from "./admin-lazy-data.js?v=20261229-b121";
+import { buildMediaChoiceModel, mediaAgreementPresentation, mediaImageChoicePresentation, mediaRightsNeedsConfirmation, mediaSelectionBlocked, synchronizeMediaInfoPanels, captureMediaDrafts, restoreMediaDrafts, renderMediaValidationPanel, openMediaValidationPanel, communicationsApprovalNeedsReview } from "./media-choice-ui.js?v=20261229-b121";
+import { workflowMarkup, renderWorkflowControls, actionTaskEmptyMarkup, actionTaskEstimate, actionTaskPriority, actionTaskShouldRemain, renderActionTaskCard, visibleActionTaskTarget, workflowSyncIsUsable } from "./task-progress-ui.js?v=20261229-b121";
+import { clearCompletedTaskHistory, completedTaskHistoryMarkup, invalidateCompletedTaskHistory, setupCompletedTaskHistory } from "./completed-task-history.js?v=20261229-b121";
+import { setupSectionNavigation } from "./section-navigation.js?v=20261229-b121";
+import { editorialRowsSignature, mergePostsWithScheduleRows } from "./publication-editor-schema.mjs?v=20261229-b121";
+import { bindPublicationCopyGuard, destroyPublicationStudio, initPublicationStudio, refreshPublicationStudio } from "./editor-studio.js?v=20261229-b121";
+import { setupControlHints } from "./control-hints.js?v=20261229-b121";
+import { classifyMonthlyPostState, monthlyPostStates, monthlySnapshotTheme } from "./monthly-snapshot-state.js?v=20261229-b121";
+import { setInternalProjectArchiveVisibility, sortInternalProjectsByUrgency } from "./internal-project-order.js?v=20261229-b121";
+import { clearProjectCalendar, setupProjectCalendar } from "./project-calendar.js?v=20261229-b121";
+import { buildPostCalendarIcs, buildWeeklyCoordinationIcs, downloadCalendarFile, parsePlanDate, profileTaskLabel } from "./calendar-export-tools.js?v=20261229-b121";
+import { positionStrategyContextAtBottom } from "./content-layout.js?v=20261229-b121";
 
 const { configured, safeMode } = getClientState();
 const demoMode = new URLSearchParams(location.search).get("demo") === "1";
@@ -998,30 +998,6 @@ function isPlanItemPast(item, now = new Date()) {
   if (!date) return false;
   date.setHours(23, 59, 59, 999);
   return date < now;
-}
-
-const monthlySnapshotThemes = {
-  education: { symbol:"▣", color:"#227c9d" },
-  humanite: { symbol:"♥", color:"#d46a57" },
-  interaction: { symbol:"◆", color:"#7a67ad" },
-  nature: { symbol:"❧", color:"#3d8b66" },
-  prevention: { symbol:"✓", color:"#c47a24" },
-  patrimoine: { symbol:"⌛", color:"#8b6a45" },
-  actualite: { symbol:"●", color:"#b95353" },
-  science: { symbol:"✦", color:"#268a91" },
-  communaute: { symbol:"◎", color:"#b85d83" },
-  creatif: { symbol:"✎", color:"#8466a8" },
-  coulisses: { symbol:"◫", color:"#537384" },
-  humour: { symbol:"☀", color:"#aa7a16" }
-};
-
-function monthlySnapshotTheme(value) {
-  const key = String(value || "Thème")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("fr-CA")
-    .replace(/[^a-z]/g, "");
-  return monthlySnapshotThemes[key] || { symbol:"●", color:"#527783" };
 }
 
 function monthlySnapshotActivePosts() {
@@ -2102,6 +2078,10 @@ function renderAllCollaboration() {
   renderActionTasks(state.tasks);
 }
 
+const updateEventCards = createEventCardUpdater({
+  state, document, renderMediaForCard, renderWorkflow, renderCommentThread, renderEditorialDecision
+});
+
 function stopEventContext() {
   eventContextController?.stop();
   eventContextController = null;
@@ -3001,7 +2981,7 @@ async function applyProfile(profile) {
   syncCardAccess();
   workspaceV2?.destroy(); workspaceV2 = null;
   try {
-    const { setupInterfaceSwitch, setupWorkspaceV2 } = await import("./workspace-adapter.js?v=20261211-v2.39");
+    const { setupInterfaceSwitch, setupWorkspaceV2 } = await import("./workspace-adapter.js?v=20261229-v2.40");
     setupInterfaceSwitch(profile);
     workspaceV2 = await setupWorkspaceV2(profile, { state, enhanceCards, toast, mediaPreview: mediaPreviewUrl });
   } catch { toast("La V2 est indisponible; le cockpit classique reste actif.", true); }
@@ -3076,11 +3056,28 @@ function applySignedOut(message = "") {
   if (retry) { retry.hidden = true; retry.onclick = null; }
 }
 
+const byEvent = rows => new Map(rows.map(row => [row.eventId || row.id, row]));
+
+function syncDecisions(rows) {
+  if (updateEventCards("decisions", byEvent(rows))) renderMonthlyEditorialSnapshot();
+  notifyViewUpdate(safeMode ? "decisions-cache" : "decisions");
+}
+
+function syncMediaDecisions(rows) {
+  if (updateEventCards("mediaDecisions", byEvent(rows))) {
+    renderActionTasks(state.tasks);
+    renderMonthlyEditorialSnapshot();
+  }
+  notifyViewUpdate(safeMode ? "media-decisions-cache" : "media-decisions");
+}
+
 function syncWorkflow(rows, meta) {
-  state.workflows = new Map(rows.map((row) => [row.eventId || row.id, row]));
+  const previousSync = document.body.dataset.workflowSync;
   document.body.dataset.workflowSync = meta.fromCache ? "cache" : "server";
-  renderAllCollaboration();
-  renderMonthlyEditorialSnapshot();
+  const syncChanged = previousSync !== document.body.dataset.workflowSync;
+  const changed = updateEventCards("workflows", byEvent(rows));
+  if (changed || syncChanged) renderActionTasks(state.tasks);
+  if (changed) renderMonthlyEditorialSnapshot();
   notifyViewUpdate(meta.fromCache ? "workflow-cache" : "workflow-server");
 }
 
@@ -3098,42 +3095,32 @@ function subscribeRemoteData() {
   }, (error) => toast("Le calendrier n’est pas accessible : " + error.message, true));
   if (safeMode) {
     state.mediaDecisionUnsubscribe?.();
-    state.mediaDecisionUnsubscribe = subscribeMediaDecisions((rows) => {
-      state.mediaDecisions = new Map(rows.map((row) => [row.eventId || row.id, row]));
-      renderAllMedia();
-      renderAllCollaboration();
-      renderMonthlyEditorialSnapshot();
-      notifyViewUpdate("media-decisions-cache");
-    }, (error) => console.warn("Décisions média absentes du cache", error));
+    state.mediaDecisionUnsubscribe = subscribeMediaDecisions(syncMediaDecisions, (error) => console.warn("Décisions média absentes du cache", error));
     state.workflowUnsubscribe?.();
     state.workflowUnsubscribe = subscribeWorkflowStates(syncWorkflow, (error) => console.warn("Workflows absents du cache", error));
     state.decisionUnsubscribe?.();
-    state.decisionUnsubscribe = subscribeEditorialDecisions((rows) => {
-      state.decisions = new Map(rows.map((row) => [row.eventId || row.id, row]));
-      document.querySelectorAll(".post[data-item-id]").forEach(renderEditorialDecision);
-      renderMonthlyEditorialSnapshot();
-      notifyViewUpdate("decisions-cache");
-    }, (error) => console.warn("Décisions éditoriales absentes du cache", error));
+    state.decisionUnsubscribe = subscribeEditorialDecisions(syncDecisions, (error) => console.warn("Décisions éditoriales absentes du cache", error));
     return;
   }
   state.mediaUnsubscribe?.();
   state.mediaUnsubscribe = subscribeMediaLinks((rows) => {
-    state.mediaByEvent = mergeEventWindow(rows, "eventId", eventContextController?.snapshot("media"));
-    renderAllMedia();
-    renderAllCollaboration();
+    if (updateEventCards("mediaByEvent", mergeEventWindow(rows, "eventId", eventContextController?.snapshot("media")))) {
+      renderActionTasks(state.tasks);
+      renderMonthlyEditorialSnapshot();
+    }
     notifyViewUpdate("media");
   }, (error) => toast("Les liens médias ne sont pas accessibles : " + error.message, true));
   state.mediaDecisionUnsubscribe?.();
-  state.mediaDecisionUnsubscribe = subscribeMediaDecisions((rows) => {
-    state.mediaDecisions = new Map(rows.map((row) => [row.eventId || row.id, row]));
-    renderAllMedia();
-    renderAllCollaboration();
-    renderMonthlyEditorialSnapshot();
-    notifyViewUpdate("media-decisions");
-  }, (error) => toast("Les décisions média ne sont pas accessibles : " + error.message, true));
+  state.mediaDecisionUnsubscribe = subscribeMediaDecisions(syncMediaDecisions, (error) => toast("Les décisions média ne sont pas accessibles : " + error.message, true));
   state.commentsUnsubscribe?.();
   state.commentsUnsubscribe = subscribeComments((rows) => {
-    state.commentsByEvent = mergeEventWindow(rows, "sectionId", eventContextController?.snapshot("comments")); renderAllCollaboration(); renderOpportunityNotes(); renderInternalProjectNotes(); renderAllMedia(); renderMonthlyEditorialSnapshot(); notifyViewUpdate("comments");
+    if (updateEventCards("commentsByEvent", mergeEventWindow(rows, "sectionId", eventContextController?.snapshot("comments")))) {
+      renderActionTasks(state.tasks);
+      renderOpportunityNotes();
+      renderInternalProjectNotes();
+      renderMonthlyEditorialSnapshot();
+    }
+    notifyViewUpdate("comments");
   }, (error) => toast("Le fil de commentaires n’est pas accessible : " + error.message, true));
   state.workflowUnsubscribe?.();
   state.workflowUnsubscribe = subscribeWorkflowStates(syncWorkflow, (error) => toast("Le cycle de validation n’est pas accessible : " + error.message, true));
@@ -3150,12 +3137,7 @@ function subscribeRemoteData() {
     notifyViewUpdate("internal-projects");
   }, (error) => toast("Le suivi des projets internes n’est pas accessible : " + error.message, true));
   state.decisionUnsubscribe?.();
-  state.decisionUnsubscribe = subscribeEditorialDecisions((rows) => {
-    state.decisions = new Map(rows.map((row) => [row.eventId || row.id, row]));
-    document.querySelectorAll(".post[data-item-id]").forEach(renderEditorialDecision);
-    renderMonthlyEditorialSnapshot();
-    notifyViewUpdate("decisions");
-  }, (error) => toast("Les décisions éditoriales ne sont pas accessibles : " + error.message, true));
+  state.decisionUnsubscribe = subscribeEditorialDecisions(syncDecisions, (error) => toast("Les décisions éditoriales ne sont pas accessibles : " + error.message, true));
 }
 
 function start() {
