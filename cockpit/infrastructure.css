@@ -4,3 +4,20 @@
 .infra-evidence{display:inline-block;margin:0 0 10px!important;border-radius:20px;padding:4px 9px;background:#e2f0e8;color:#235747!important;font-weight:600;font-size:.67rem!important}.infra-evidence[data-level=inference]{background:#fff0cc;color:#77581a!important}.infra-evidence[data-level=unknown]{background:#ecebef;color:#605c70!important}.infra-chart>small{font-size:.68rem;color:var(--infra-muted);line-height:1.5;overflow-wrap:anywhere}
 /* Keep the mobile workspace navigation reachable when an alert appears. */
 @media(max-width:1000px){html[data-workspace="v2"] .infra-notices{bottom:calc(88px + env(safe-area-inset-bottom));max-height:45dvh;overflow:auto;overscroll-behavior:contain}}
+
+
+/* Keep recent readings and session totals visible together on a phone. */
+.infra-load dl{grid-template-columns:minmax(0,1fr) auto}
+.infra-load dd{margin:0;text-align:right;font-weight:600}
+.infra-load td span{display:none}
+.infra-load td b{font-weight:400;font-variant-numeric:tabular-nums}
+.infra-load tbody th{overflow-wrap:anywhere}
+.infra-load th:not(:first-child),.infra-load td{text-align:right}
+@media(max-width:760px){
+  .infra-load thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .infra-load table,.infra-load tbody{display:block}
+  .infra-load tr{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--infra-line)}
+  .infra-load th,.infra-load td{padding:0;border:0}
+  .infra-load td{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .infra-load td span{display:block;color:var(--infra-muted)}
+}

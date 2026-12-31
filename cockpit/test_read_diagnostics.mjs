@@ -18,3 +18,29 @@ time=10*60000+1;assert.equal(meter.snapshot().sdkRecentServerApproxBytes,0);asse
 for(let i=0;i<4000;i++){meter.listenerStarted();meter.record('mediaLinks',{exists:()=>true,data:()=>data});}
 assert.equal(meter.snapshot().listenerStartsRecent,256);assert(meter.snapshot().sdkRecentServerApproxBytes<=2048*bytes);
 console.log('Read diagnostics: incremental changes, metadata acknowledgements, removed documents, cache/server split, UTF-8 size, private-value exclusion, snapshots and bounded rolling windows verified.');
+
+{
+ let t=1000;
+ const d=createReadDiagnostics({now:()=>t}),name='mediaLinks:private-id';
+ d.listenerStarted(name);d.listenerStarted('scheduleItems-page-3');
+ const change=type=>({type,doc:doc(data)});
+ assert.equal(d.record(name,{docs:[doc(data),doc(data)],docChanges:()=>[change('modified'),change('removed')]}),1);
+ assert.equal(d.record(name,{docs:[doc(data)],docChanges:()=>[]}),0);
+ assert.equal(d.record('mediaLinks:change-marker',{metadata:{fromCache:true},docs:[doc(data)]}),1);
+ t+=100;
+ d.record('scheduleItems-page-2',{docs:[doc(data)]});
+ const status=()=>Object.fromEntries(d.snapshot().readSources.map(row=>[row.source,row]));
+ assert.equal(status().mediaMarker.cacheApproxBytes,bytes);
+ assert.equal(status().mediaLinks.recentServerApproxBytes,bytes);
+ assert.equal(status().scheduleItems.recentStarts,1);
+ assert(!JSON.stringify(d.snapshot()).includes('private-id'));
+ assert.equal(d.snapshot().nextReadExpiryAt,301000);
+ t=301000;assert.equal(status().mediaLinks.recentStarts,0);
+ assert.equal(d.snapshot().nextReadExpiryAt,601000);
+ t=601000;assert.equal(status().mediaLinks.recentServerApproxBytes,0);
+ assert.equal(status().scheduleItems.recentServerApproxBytes,bytes);
+ assert.equal(d.snapshot().sdkRecentServerApproxBytes,bytes);
+ t=601100;assert.equal(d.snapshot().nextReadExpiryAt,null);
+ assert.equal(d.snapshot().sdkRecentServerApproxBytes,0);
+ assert.equal(d.snapshot().sdkServerApproxBytes,bytes*2);
+}

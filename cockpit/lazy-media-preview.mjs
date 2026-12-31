@@ -1,59 +1,104 @@
-// A shared observer serves V1 galleries and V2 calendar/list thumbnails. Hidden
-// cards, off-screen images and unopened videos cannot start a document read.
+// A shared observer serves V1 galleries and V2 calendar/list thumbnails.
 export const MEDIA_PREVIEW_PLACEHOLDER = new URL('./media-preview-placeholder.svg',import.meta.url).href;
 export function observeLazyMediaPreviews({root,load,observerFactory,mutationFactory}) {
   const win=root.defaultView || root.ownerDocument?.defaultView || globalThis;
   let observed=new WeakMap();
-  const pending=new Map(), failures=new Set(), queue=[], jobs=new Map();
-  let active=0;
-  let stopped=false;
+  const visible=new WeakSet(), failures=new Set(), queue=[], jobs=new Map();
+  let active=0, stopped=false;
   const selector='img[data-lazy-media-id]';
   const keyFor=image=>`${image.dataset.lazyMediaId}:${image.dataset.lazyMediaRevision || ''}`;
+  // A fast scroll can move a whole month past the viewport while three
+  // previews are pending. Recheck demand at dispatch, not just at enqueue.
   function pump() {
     while(!stopped && active<3 && queue.length) {
       const job=queue.shift();
-      if(![...job.images].some(image=>image.isConnected && job.key===keyFor(image))) { job.resolve(''); continue; }
+      const needed=[...job.images].some(image=>image.isConnected && visible.has(image) && job.key===keyFor(image));
+      if(!needed){jobs.delete(job.key);continue;}
       active++;
-      Promise.resolve().then(()=>load(job.id,job.revision)).then(job.resolve,job.reject)
-        .finally(()=>{active--;pump();});
+      Promise.resolve().then(()=>load(job.id,job.revision)).then(url=>{
+        if(stopped || !url)return;
+        for(const image of job.images) {
+          if(!image.isConnected || job.key!==keyFor(image))continue;
+          untrack(image);
+          image.src=url;
+          image.removeAttribute('data-lazy-media-id');
+          image.removeAttribute('data-lazy-media-revision');
+        }
+      }).catch(()=>{if(!stopped)failures.add(job.key);})
+        .finally(()=>{jobs.delete(job.key);active--;pump();});
     }
   }
-  function fill(image) {
-    if(stopped || !image.isConnected) return;
-    const key=keyFor(image); if(failures.has(key)) return;
-    let request=pending.get(key);
-    if(!request) {
-      request=new Promise((resolve,reject)=>{const job={images:new Set([image]),key,id:image.dataset.lazyMediaId,revision:image.dataset.lazyMediaRevision || '',resolve,reject};jobs.set(key,job);queue.push(job);});
-      pending.set(key,request);
-      request.catch(()=>failures.add(key)).finally(()=>{if(pending.get(key)===request){pending.delete(key);jobs.delete(key);}});
-      pump();
-    } else jobs.get(key)?.images.add(image);
-    request.then(url=>{
-      if(stopped || !image.isConnected || key!==keyFor(image) || !url) return;
-      image.src=url; image.removeAttribute('data-lazy-media-id'); image.removeAttribute('data-lazy-media-revision');
-    }).catch(()=>{}); // The original SharePoint link stays usable on failure.
+  function mark(image,inRange) {
+    if(!inRange){visible.delete(image);return;}
+    if(stopped || !image.isConnected || !image.dataset.lazyMediaId)return;
+    visible.add(image);
+    const key=keyFor(image);
+    if(failures.has(key))return;
+    const current=jobs.get(key);
+    if(current){current.images.add(image);return;}
+    const job={images:new Set([image]),key,id:image.dataset.lazyMediaId,revision:image.dataset.lazyMediaRevision || ''};
+    jobs.set(key,job);
+    queue.push(job);
   }
   const createObserver=observerFactory || (callback=>win.IntersectionObserver ? new win.IntersectionObserver(callback,{rootMargin:'100px'}) : null);
   const intersection=createObserver(entries=>{
-    for(const entry of entries) if(entry.isIntersecting) { intersection?.unobserve(entry.target); fill(entry.target); }
+    if(stopped)return;
+    for(const {target,isIntersecting} of entries) {
+      if(observed.get(target)===keyFor(target))mark(target,isIntersecting);
+    }
+    pump();
   });
+  function untrack(image) {
+    intersection?.unobserve(image);
+    visible.delete(image);
+    jobs.get(observed.get(image))?.images.delete(image);
+    observed.delete(image);
+  }
+  function track(image) {
+    if(!image.isConnected || !image.matches(selector)){untrack(image);return;}
+    const key=keyFor(image);
+    if(intersection) {
+      if(observed.get(image)===key)return;
+      untrack(image);
+      observed.set(image,key);
+      intersection.observe(image);
+    } else {
+      const rect=image.getBoundingClientRect();
+      const near=image.getClientRects().length>0 && rect.bottom>=-100 && rect.top<=win.innerHeight+100
+        && rect.right>=-100 && rect.left<=win.innerWidth+100;
+      if(near && visible.has(image) && observed.get(image)===key)return;
+      observed.set(image,key);
+      mark(image,near);
+    }
+  }
+  function visit(node,action) {
+    if(node.matches?.(selector))action(node);
+    node.querySelectorAll?.(selector).forEach(action);
+  }
   function scan() {
-    if(stopped) return;
-    for(const image of root.querySelectorAll(selector)) {
-      const key=keyFor(image);
-      if(observed.get(image)===key) continue;
-      if(intersection) { intersection.unobserve(image); observed.set(image,key); intersection.observe(image); }
-      // Older browsers still work; inspect visibility without eagerly loading
-      // every card in the hidden classic interface.
-      else if(image.getClientRects().length) { observed.set(image,key); fill(image); }
+    if(stopped)return;
+    visit(root,track);
+    pump();
+  }
+  // Do not scan the entire authenticated workspace for every statistics update.
+  function changes(records) {
+    if(stopped)return;
+    if(!records || !intersection){scan();return;}
+    for(const record of records) {
+      if(record.type==='attributes'){track(record.target);continue;}
+      for(const node of record.removedNodes)if(!node.isConnected)visit(node,untrack);
+      for(const node of record.addedNodes)if(node.isConnected)visit(node,track);
     }
   }
   const createMutation=mutationFactory || (callback=>win.MutationObserver ? new win.MutationObserver(callback) : null);
-  const mutation=createMutation(scan);
+  const mutation=createMutation(changes);
   mutation?.observe(root.documentElement || root,{childList:true,subtree:true,attributes:true,attributeFilter:['data-lazy-media-id','data-lazy-media-revision']});
-  if(!intersection) {win.addEventListener?.('scroll',scan,{passive:true});win.addEventListener?.('resize',scan);}
+  if(!intersection) {win.addEventListener?.('scroll',scan,{passive:true,capture:true});win.addEventListener?.('resize',scan);}
   const retry=()=>{if(stopped)return;failures.clear();observed=new WeakMap();scan();};
   win.addEventListener?.('online',retry);
   scan();
-  return ()=>{stopped=true;intersection?.disconnect();mutation?.disconnect();queue.splice(0).forEach(job=>job.resolve(''));pending.clear();failures.clear();win.removeEventListener?.('scroll',scan);win.removeEventListener?.('resize',scan);win.removeEventListener?.('online',retry);};
+  return ()=>{
+    stopped=true;intersection?.disconnect();mutation?.disconnect();queue.length=0;jobs.clear();failures.clear();
+    win.removeEventListener?.('scroll',scan,true);win.removeEventListener?.('resize',scan);win.removeEventListener?.('online',retry);
+  };
 }

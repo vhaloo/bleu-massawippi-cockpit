@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {parseHTML} from 'linkedom';
-import {MEDIA_CATALOG_FIELDS,mediaCatalogQuery,mediaCatalogWatermark,mergeMediaCatalogDelta,decodeMediaCatalog,mediaPreviewRevision,mediaCatalogMarker,mediaCatalogCache,clearMediaCatalogCache,observeMediaCatalog} from './media-catalog.mjs';
+import {visibleEventMedia,watchEventMedia,MEDIA_CATALOG_FIELDS,mediaCatalogQuery,mediaCatalogWatermark,mergeMediaCatalogDelta,decodeMediaCatalog,mediaPreviewRevision,mediaCatalogMarker,mediaCatalogCache,clearMediaCatalogCache,observeMediaCatalog} from './media-catalog.mjs';
 import {observeLazyMediaPreviews} from './lazy-media-preview.mjs';
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const wire=(id='m1')=>[{document:{name:`projects/test/databases/(default)/documents/mediaLinks/${id}`,fields:{eventId:{stringValue:'event-1'},label:{stringValue:'Le lac'},updatedAt:{timestampValue:'2026-11-06T08:00:00.123456789Z'},selectedFinal:{booleanValue:true}}}}];
@@ -69,3 +69,63 @@ imgs[7].remove();running[0].resolve('first');await tick();assert.equal(running.l
 imgs[0].dataset.lazyMediaId='image-0';imgs[0].dataset.lazyMediaRevision='two';mo2();assert.equal(seen.at(-1),'two','Reused element re-observed with its new revision');
 stop2();running.slice(1).forEach(job=>job.resolve('discarded'));await tick();assert.equal(running.length,4,'Unmount clears queued network work');
 console.log('Media catalogue: projected fields, privacy/cache isolation, cold/warm/offline behavior, concurrent edits, bounded retry, cancellation and visible-only deduplicated previews verified.');
+
+{
+ const mock=(id,createdAt,archived=false)=>({id,data:()=>({createdAt,archived})});
+ const stamp={seconds:32,nanoseconds:1};
+ const docs=[mock('old',{seconds:31}),mock('z',stamp),mock('a',stamp),
+   mock('retired','2025-12-24',true),mock('legacy','2025-12-23'),mock('new',{...stamp,nanoseconds:2})];
+ assert.deepEqual(visibleEventMedia({docs}).map(row=>row.id),['legacy','new','z','a','old']);
+ const streams=[],rows=[];
+ const listen=(ordered,next,error)=>{
+   assert(!streams.some(s=>s.running),'No parallel subscriptions to one event');
+   const stream={running:true,ordered,next,error};
+   streams.push(stream);
+   return ()=>{assert(stream.running);stream.running=false;};
+ };
+ const open=()=>watchEventMedia({listen,onRows:r=>rows.push(r.map(row=>row.id)),onError:assert.fail});
+ const stop=open();
+ assert.equal(streams[0].ordered,false);
+ streams[0].next({size:docs.length,docs});
+ streams[0].next({size:0,docs:[]});
+ assert.deepEqual(rows,[['legacy','new','z','a','old'],[]],'Archive of the final visible image clears the gallery');
+ streams[0].next({size:40,docs:[]});
+ streams[0].error(new Error('stale'));
+ await tick();
+ assert(streams[1].ordered);
+ streams[1].next({size:40,docs});
+ streams[0].next({size:0,docs:[]});
+ assert.deepEqual(rows.at(-1),rows[0]);
+ stop();stop();
+ const stopEarly=open();
+ streams[2].next({size:40,docs:[]});
+ stopEarly();await tick();
+ assert.equal(streams.length,3,'Closing the event cancels a pending fallback');
+ assert(!streams.some(s=>s.running));
+}
+{
+ const root=parseHTML('<html><body>'+Array.from({length:12},(_,i)=>'<img data-lazy-media-id="pic'+i+'">').join('')+'</body></html>').document;
+ const pics=[...root.querySelectorAll('img')],started=[];
+ let intersect,mutate;
+ const stop=observeLazyMediaPreviews({root,load:(id,rev)=>new Promise(done=>started.push({id,done})),
+   observerFactory:fn=>{intersect=fn;return{observe(){},unobserve(){},disconnect(){}};},
+   mutationFactory:fn=>{mutate=fn;return{observe(){},disconnect(){}};}});
+ const show=(list,isIntersecting)=>intersect(list.map(target=>({target,isIntersecting})));
+ show(pics,true);await tick();
+ assert.equal(started.length,3);
+ show(pics,false);
+ started.forEach(job=>job.done('done'));await tick();
+ assert.equal(started.length,3,'Nine thumbnails left the viewport before dispatch');
+ show([pics[5]],true);await tick();
+ assert.equal(started[3].id,'pic5','A skipped image becomes eligible again');
+ const fresh=root.createElement('img');
+ fresh.dataset.lazyMediaId='pic5';
+ root.body.appendChild(fresh);
+ mutate([{type:'childList',addedNodes:[fresh],removedNodes:[]}]);
+ show([fresh],true);await tick();
+ assert.equal(started.length,4,'A new tile shares the already running request');
+ pics[5].remove();mutate([{type:'childList',addedNodes:[],removedNodes:[pics[5]]}]);
+ started[3].done('shared');await tick();
+ assert.equal(fresh.src,'shared');assert.equal(pics[5].src,'');stop();
+}
+console.log('Event media order, dates, archive, fallback, fast scrolling, re-entry and shared job verified.');

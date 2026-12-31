@@ -2,6 +2,25 @@ export const INFRASTRUCTURE_ADMIN_UID='6FAy9GJU5qTUlHNelXvtHBsVH3k1';
 export const INFRASTRUCTURE_DOCUMENT='admin-infrastructure-current';
 export function canAccessInfrastructure(profile) {return profile?.active!==false && profile?.role==='admin' && profile?.uid===INFRASTRUCTURE_ADMIN_UID;}
 export function finiteMetric(value){return typeof value==='number'&&Number.isFinite(value)?value:null;}
+const labels = {
+  mediaLinks:'Médias des fiches', apercus:'Miniatures', mediaMarker:'Suivi du catalogue',
+  registre:'Registre des membres', scheduleItems:'Calendrier', workflowStates:'Validations',
+  mediaDecisions:'Choix des médias', editorialDecisions:'Choix éditoriaux', comments:'Commentaires',
+  'annie-requests':'Demandes de la direction', tasks:'Tâches', personalActionItems:'Actions personnelles',
+  internalProjectStates:'Projets', opportunityStates:'Démarches', cockpitFeedback:'Boîte à idées',
+  projectCalendarEvents:'Calendrier des projets', projectEventProposals:'Propositions de dates',
+  auditLogs:'Journal', 'admin-infrastructure':'Administration'
+};
+export function loadSourceLabel(source) {
+  return Object.hasOwn(labels,source) ? labels[source] : source;
+}
+function dominantSource(diagnostics,field) {
+  const rows=(diagnostics.readSources||[]).filter(r=>r[field]>0);
+  if(!rows.length)return '';
+  const row=rows.reduce((a,b)=>b[field]>a[field]?b:a);
+  return ' La source principale est « '+loadSourceLabel(row.source)+' ».';
+}
+
 export function infrastructureAlerts(snapshot,diagnostics={},now=Date.now()) {
   const alerts=[];
   const billing=snapshot?.billing;
@@ -10,8 +29,18 @@ export function infrastructureAlerts(snapshot,diagnostics={},now=Date.now()) {
   }
   if(snapshot?.capturedAt && now-Date.parse(snapshot.capturedAt)>48*3600000) alerts.push({id:`cloud-stale-${snapshot.capturedAt}`,severity:'warning',title:'Mesures Cloud à actualiser',detail:'Le relevé Cloud a plus de 48 heures. Les compteurs de cette session continuent de fonctionner en direct.'});
   if(diagnostics.networkState==='offline') alerts.push({id:`offline-${new Date(now).toISOString().slice(0,10)}`,severity:'warning',title:'Connexion interrompue',detail:'La session utilise les données déjà présentes sur cet appareil.'});
-  if((diagnostics.sdkRecentServerApproxBytes||0)>32*1048576) alerts.push({id:`traffic-${Math.floor(now/(10*60000))}`,severity:'warning',title:'Chargement inhabituellement lourd',detail:'Plus de 32 Mio de valeurs SDK ont été livrées dans cet onglet en dix minutes. Le détail des sources se trouve dans « Cette session ». Estimation de diagnostic, distincte des octets réseau et de la facture.'});
-  if((diagnostics.listenerStartsRecent||0)>60) alerts.push({id:`listeners-${Math.floor(now/(5*60000))}`,severity:'warning',title:'Réouvertures fréquentes des abonnements',detail:'Plus de 60 démarrages d’abonnements dans cet onglet en cinq minutes. Vérifiez les sources dans « Cette session ». Les connexions et validations continuent de fonctionner.'});
+  if((diagnostics.sdkRecentServerApproxBytes||0)>32*1048576) alerts.push({
+    id:`traffic-${Math.floor(now/(10*60000))}`, group:'traffic', severity:'warning',
+    title:'Chargement inhabituellement lourd',
+    detail:'Plus de 32 Mio de données traitées en dix minutes dans cet onglet.'+
+      dominantSource(diagnostics,'recentServerApproxBytes')+' Le détail figure dans « Cette session ». Ce volume estimé ne mesure pas la facturation.'
+  });
+  if((diagnostics.listenerStartsRecent||0)>60) alerts.push({
+    id:`listeners-${Math.floor(now/(5*60000))}`, group:'listeners', severity:'warning',
+    title:'Réouvertures fréquentes des abonnements',
+    detail:'Plus de 60 démarrages d’abonnements en cinq minutes dans cet onglet.'+
+      dominantSource(diagnostics,'recentStarts')+' Le détail figure dans « Cette session ».'
+  });
   if(diagnostics.lastErrorAt && now-Date.parse(diagnostics.lastErrorAt)<15*60000) alerts.push({id:`client-${diagnostics.lastErrorCode}-${Math.floor(Date.parse(diagnostics.lastErrorAt)/(15*60000))}`,severity:/permission-denied|unauthenticated/.test(diagnostics.lastErrorCode || '')?'critical':'warning',title:'Incident de connexion au Cockpit',detail:diagnostics.lastErrorMessage || 'Consultez le diagnostic de la session.'});
   return alerts;
 }

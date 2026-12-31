@@ -121,3 +121,43 @@ export function observeMediaCatalog({watch, load, cache, onRows, onError, timest
   }, error=>{if(!closed) onError?.(error);});
   return ()=>{closed=true;controller.abort();if(timer!==null)cancelDelay(timer);stop();};
 }
+
+// Keep the original descending createdAt / document ID order without a new
+// composite index. Both equality predicates are handled on the server.
+// Firestore IDs used by the Cockpit contain only ASCII letters, digits, - and _.
+export function visibleEventMedia(snapshot) {
+  const rows = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}))
+    .filter(row => row.archived !== true);
+  // Older imports also contain ISO strings. Firestore orders strings ahead
+  // of timestamps when descending. Preserve nanoseconds and the ID tie-break.
+  const descending=(a,b)=>a===b ? 0 : a<b ? 1 : -1;
+  const rank=value=>typeof value==='string' ? 2 : value==null ? 0 : 1;
+  return rows.sort((a,b) => rank(b.createdAt)-rank(a.createdAt)
+    || (typeof a.createdAt==='string' ? descending(a.createdAt,b.createdAt)
+        : (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0)
+        || (b.createdAt?.nanoseconds ?? 0) - (a.createdAt?.nanoseconds ?? 0))
+    || descending(a.id,b.id));
+}
+
+// A full equality window might have excluded a newer item. In that exceptional
+// case use the old indexed ordering. Never run both subscriptions in parallel.
+export function watchEventMedia({listen, onRows, onError}) {
+  let closed=false, ordered=false, stop;
+  function start(byDate) {
+    const active=()=>!closed && ordered===byDate;
+    const unsubscribe=listen(byDate, snapshot=>{
+      if (!active()) return;
+      if (!byDate && snapshot.size >= 40) {
+        ordered=true;
+        stop?.();
+        stop=undefined;
+        queueMicrotask(()=>{ if (!closed) start(true); });
+        return;
+      }
+      onRows(visibleEventMedia(snapshot));
+    }, error=>{if(active()) onError?.(error);});
+    if(active()) stop=unsubscribe; else unsubscribe();
+  }
+  start(false);
+  return ()=>{if(closed)return;closed=true;stop?.();};
+}
