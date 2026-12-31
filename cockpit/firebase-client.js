@@ -1,9 +1,9 @@
 import { prioritySection, priorityText, assertPriorityWrite } from './philanthropy-priorities.mjs?v=20261112-priority1';
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
-import {createReadDiagnostics} from './read-diagnostics.mjs?v=20261229-b121';
-import {createContentStore, createVersionedContentReader} from './versioned-content.mjs?v=20261229-b121';
-import { mediaSelectionBlocked } from "./media-choice-ui.js?v=20261229-b121";
-import { CACHE_PREFERENCE_KEY, readCachePreference, wantsPersistentCache, readAuthCacheRecovery, prepareAuthCacheRecovery, clearAuthCacheRecovery } from "./cache-policy.mjs?v=20261229-b121";
+import {createReadDiagnostics} from './read-diagnostics.mjs?v=20261230-b122';
+import {createContentStore, createVersionedContentReader} from './versioned-content.mjs?v=20261230-b122';
+import { mediaSelectionBlocked } from "./media-choice-ui.js?v=20261230-b122";
+import { CACHE_PREFERENCE_KEY, readCachePreference, wantsPersistentCache, readAuthCacheRecovery, prepareAuthCacheRecovery, clearAuthCacheRecovery } from "./cache-policy.mjs?v=20261230-b122";
 import { ANNIE_UID, REQUEST_PAGE_SIZE } from "./annie-requests.mjs?v=20261130-v2.36";
 import {
   getAuth,
@@ -45,14 +45,14 @@ import {
   serverTimestamp,
   Timestamp
 } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
-import { normalizePublicationDraft, schedulePayloadFromDraft, socialCaptionError, validatePublicationDraft } from "./publication-editor-schema.mjs?v=20261229-b121";
-import { assertPublicationNotCompleted } from "./editorial-cycle-guard.mjs?v=20261229-b121";
-import { observePaginatedSchedule } from "./paginated-schedule.mjs?v=20261229-b121";
-import { observeAuthProfiles } from "./auth-profile-session.mjs?v=20261229-b121";
-import { normalizeProjectCalendarEvent, normalizeProjectEventProposal } from "./project-calendar-model.mjs?v=20261229-b121";
-import { mediaCatalogQuery, mediaCatalogMarker, mediaPreviewRevision, mediaCatalogCache, clearMediaCatalogCache, observeMediaCatalog, decodeFirestoreValue } from "./media-catalog.mjs?v=20261229-b121";
-import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261229-b121";
-import { INFRASTRUCTURE_ADMIN_UID, INFRASTRUCTURE_DOCUMENT } from "./infrastructure-model.mjs?v=20261229-b121";
+import { normalizePublicationDraft, schedulePayloadFromDraft, socialCaptionError, validatePublicationDraft } from "./publication-editor-schema.mjs?v=20261230-b122";
+import { assertPublicationNotCompleted } from "./editorial-cycle-guard.mjs?v=20261230-b122";
+import { observePaginatedSchedule } from "./paginated-schedule.mjs?v=20261230-b122";
+import { observeAuthProfiles } from "./auth-profile-session.mjs?v=20261230-b122";
+import { normalizeProjectCalendarEvent, normalizeProjectEventProposal } from "./project-calendar-model.mjs?v=20261230-b122";
+import { watchEventMedia, mediaCatalogQuery, mediaCatalogMarker, mediaPreviewRevision, mediaCatalogCache, clearMediaCatalogCache, observeMediaCatalog, decodeFirestoreValue } from "./media-catalog.mjs?v=20261230-b122";
+import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261230-b122";
+import { INFRASTRUCTURE_ADMIN_UID, INFRASTRUCTURE_DOCUMENT } from "./infrastructure-model.mjs?v=20261230-b122";
 const config = globalThis.COCKPIT_FIREBASE_CONFIG || {};
 const required = ["apiKey", "authDomain", "projectId", "messagingSenderId", "appId"];
 const roles = new Set(["director", "admin", "viewer"]);
@@ -189,7 +189,7 @@ function recordConfirmedWrites(count = 1) {
 }
 
 function trackedOnSnapshot(name, reference, onNext, onError, { includeMetadataChanges = false } = {}) {
-  readDiagnostics.listenerStarted();
+  readDiagnostics.listenerStarted(name);
   const listenerId = `${String(name || "listener").slice(0, 80)}#${++listenerSequence}`;
   activeListenerNames.set(listenerId, String(name || "listener").slice(0, 80));
   diagnostics.activeListeners = activeListenerNames.size;
@@ -210,8 +210,7 @@ function trackedOnSnapshot(name, reference, onNext, onError, { includeMetadataCh
       { includeMetadataChanges },
       snapshot => {
         if (closed) return;
-        readDiagnostics.record(name,snapshot);
-        const size = Number.isFinite(snapshot?.size) ? snapshot.size : snapshot?.exists?.() ? 1 : 0;
+        const size = readDiagnostics.record(name,snapshot);
         diagnostics.deliveredDocuments += size;
         if (snapshot?.metadata?.fromCache) diagnostics.deliveredFromCache += size;
         else diagnostics.lastServerSyncAt = new Date().toISOString();
@@ -1655,23 +1654,22 @@ export function subscribeMediaLinks(callback, onError) {
 export function subscribeMediaLinksForEvent(eventId, callback, onError) {
   requireConfigured();
   if (!/^[A-Za-z0-9_-]{3,160}$/.test(String(eventId || ""))) throw new Error("Événement média invalide.");
-  const mediaQuery = query(collection(db, "mediaLinks"), where("eventId", "==", eventId), orderBy("createdAt", "desc"), limit(40));
+  const active = query(collection(db, "mediaLinks"), where("eventId", "==", eventId), where("archived", "==", false), limit(40));
   const uid = auth.currentUser?.uid;
-  return trackedOnSnapshot(
-    `mediaLinks:${eventId}`,
-    mediaQuery,
-    snapshot => {
+  return watchEventMedia({
+    listen(byDate, next, error) {
+      const target = byDate
+        ? query(collection(db, "mediaLinks"), where("eventId", "==", eventId), orderBy("createdAt", "desc"), limit(40))
+        : active;
+      return trackedOnSnapshot(`mediaLinks:${eventId}`, target, next, error);
+    },
+    onRows(rows) {
       if (!uid || auth.currentUser?.uid !== uid) return;
-      callback(snapshot.docs.map(item => {
-        const row = { id: item.id, ...item.data() };
-        // The open event already delivered the preview. The gallery can use
-        // that same revision without another cache or network lookup.
-        if (row.previewDataUrl) rememberMediaPreview(row);
-        return row;
-      }));
+      for (const row of rows) if (row.previewDataUrl) rememberMediaPreview(row);
+      callback(rows);
     },
     onError
-  );
+  });
 }
 
 // This existing collection is readable only by an active administrator in the

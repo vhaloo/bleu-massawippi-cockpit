@@ -1,8 +1,8 @@
-import { isNewsletter } from "./publication-editor-schema.mjs?v=20261229-b121";
+import { isNewsletter } from "./publication-editor-schema.mjs?v=20261230-b122";
 export { isNewsletter };
 
 /** Pure presentation model. Never changes a date, approval, or source object. */
-export const WORKSPACE_VERSION = "20261229-v2.40";
+export const WORKSPACE_VERSION = "20261230-v2.41";
 export const SPACES = Object.freeze({
   accueil: { label: "À faire", icon: "decisions", title: "Un peu de clarté pour avancer.", description: "Vos décisions, les nouveautés et le travail qui vous attend." },
   publications: { label: "Publications", icon: "publications", title: "Les mots et les images du lac.", description: "Le calendrier des réseaux sociaux et des infolettres, les propositions et leur historique." },

@@ -113,3 +113,50 @@ assert.equal(dailyActivity([{at:midnight(17),value:1,start:midnight(15)}],midnig
   assert.deepEqual(values,['A',null,'D']);
   assert.equal(errors.length,0);assert.equal(stopped,1);
 }
+
+{
+ const doc=parseHTML('<html><head></head><body></body></html>').document;
+ let time=599900, notify, pushed=0, closed=0, reads=0;
+ const pending=new Map(), original=Date.now;
+ const win={
+   setTimeout(fn,ms){pending.set(fn,time+ms);return fn;},
+   clearTimeout(fn){pending.delete(fn);},
+   Notification:class {static permission='granted';constructor(){pushed++;}close(){closed++;}},
+   localStorage:{getItem(){return null;},setItem(){}}
+ };
+ const metrics=()=>{
+   const volume=time<1199900?33*1048576:0,starts=time<899900?61:0;
+   return {listenerStartsRecent:starts,sdkRecentServerApproxBytes:volume,sdkServerApproxBytes:33*1048576,
+     nextReadExpiryAt:starts?899900:volume?1199900:null,
+     readSources:[{source:'mediaLinks',recentStarts:starts,recentServerApproxBytes:volume,
+       cacheApproxBytes:0,serverApproxBytes:33*1048576}]};
+ };
+ const advance=to=>{
+   assert.equal(pending.size,1);
+   const [fn,expiry]=[...pending][0];assert.equal(expiry,to);
+   time=to;pending.delete(fn);fn();
+ };
+ try{
+   Date.now=()=>time;
+   assert.deepEqual(infrastructureAlerts(null,{listenerStartsRecent:60,sdkRecentServerApproxBytes:32*1048576}),[]);
+   const panel=mountInfrastructure({document:doc,window:win,profile:admin,getDiagnostics:metrics,
+     subscribeSnapshot(fn){reads++;fn(null);},subscribeDiagnostics(fn){notify=fn;fn(metrics());}});
+   const notices=()=>doc.querySelectorAll('.infra-notice');
+   const modal=doc.querySelector('dialog');
+   modal.showModal=()=>{modal.open=true;};modal.close=()=>{modal.open=false;};
+   assert.equal(notices().length,2);
+   assert.match(notices()[0].textContent,/Médias des fiches/);
+   time=600001;notify(metrics());
+   assert.equal(pushed,2,'An ongoing incident crossing a clock boundary does not notify twice');
+   assert.equal(notices().length,2);
+   panel.open();modal.querySelector('[data-infra-tab="session"]').click();
+   assert.match([...modal.querySelectorAll('tbody')].map(table=>table.textContent).join(''),/Médias des fiches/);
+   advance(899900);assert.equal(notices().length,1);assert.equal(closed,1);
+   advance(1199900);assert.equal(notices().length,0);assert.equal(closed,2);
+   assert(doc.querySelector('[data-infra-badge]').hidden);
+   assert.equal(modal.querySelector('[data-infra-alerts]').textContent,'');
+   assert.equal(pending.size,0);assert.equal(reads,1,'No new subscription to clear the alert');
+   panel.destroy();
+ }finally{Date.now=original;}
+}
+console.log('Idle recovery without Cloud polling and deduplication across rolling windows verified.');

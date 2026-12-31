@@ -112,7 +112,7 @@ const track=clientSource.slice(clientSource.indexOf('function trackedOnSnapshot(
 const active=new Map(), metrics={ deliveredDocuments:0,deliveredFromCache:0 };
 let deliver, fail, unsubscribed=0, delivered=0, failed=0;
 const tracked=new Function('activeListenerNames','diagnostics','onSnapshot',
-  'const readDiagnostics={listenerStarted(){},record(){}}; let listenerSequence=0; function emitDiagnostics(){} function recordClientError(){} '+track+'; return trackedOnSnapshot;')(
+  'const readDiagnostics={listenerStarted(){},record(s,x){return x.changedCount;}}; let listenerSequence=0; function emitDiagnostics(){} function recordClientError(){} '+track+'; return trackedOnSnapshot;')(
   active,metrics,(ref,opts,next,error)=>{
     if(ref==='bad')throw new Error('refused');
     deliver=next;fail=error;
@@ -121,7 +121,8 @@ const tracked=new Function('activeListenerNames','diagnostics','onSnapshot',
 assert.throws(()=>tracked('event','bad'),/refused/);
 assert.equal(active.size,0);
 const close=tracked('event','current',()=>delivered++,()=>failed++);
-deliver({size:1});fail(new Error());fail(new Error());deliver({size:1});
+deliver({size:90,changedCount:1});fail(new Error());fail(new Error());deliver({size:1});
+assert.equal(metrics.deliveredDocuments,1,'One change does not count the entire query result');
 close();
 assert.deepEqual([active.size,metrics.activeListeners,failed,delivered],[0,0,1,1]);
 const stopLive=tracked('event','another',()=>delivered++,()=>failed++);

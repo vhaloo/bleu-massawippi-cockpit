@@ -1,12 +1,12 @@
-import { SPACES, WORKSPACE_VERSION, isNewsletter, publicationChannelLabel, publicationTheme, publicationThemeSummary, escapeHtml as esc, routeHash, parseRoute, prettyDate, todayKey, isPastDate, monthDays, shiftMonth, filterPublications, publicationState, publicationProgress, publicationRoleProgress, safeLink, workspaceIcon as icon, topicIcon, publicationNeighbours, previewCandidates, interfaceUrl } from "./workspace-model.mjs?v=20261229-v2.40";
-import { publicationCopyMeasure } from "./publication-editor-schema.mjs?v=20261229-b121";
+import { SPACES, WORKSPACE_VERSION, isNewsletter, publicationChannelLabel, publicationTheme, publicationThemeSummary, escapeHtml as esc, routeHash, parseRoute, prettyDate, todayKey, isPastDate, monthDays, shiftMonth, filterPublications, publicationState, publicationProgress, publicationRoleProgress, safeLink, workspaceIcon as icon, topicIcon, publicationNeighbours, previewCandidates, interfaceUrl } from "./workspace-model.mjs?v=20261230-v2.41";
+import { publicationCopyMeasure } from "./publication-editor-schema.mjs?v=20261230-b122";
 import { pendingAnnieRequests } from "./annie-requests.mjs?v=20261130-v2.36";
 import { groupProjects, PROJECT_GROUPINGS, projectType, projectTheme } from "./project-list-model.mjs?v=20261130-v2.36";
 
 import { mountPhilanthropy } from "./philanthropy-ui.mjs?v=20261207-deadline1";
-import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261229-b121";
-import { mediaPreviewRevision } from "./media-catalog.mjs?v=20261229-b121";
-import { MEDIA_PREVIEW_PLACEHOLDER } from "./lazy-media-preview.mjs?v=20261229-b121";
+import { safeInlineMediaPreview } from "./inline-media-preview.mjs?v=20261230-b122";
+import { mediaPreviewRevision } from "./media-catalog.mjs?v=20261230-b122";
+import { MEDIA_PREVIEW_PLACEHOLDER } from "./lazy-media-preview.mjs?v=20261230-b122";
 
 /** Default presentation adapter. Existing DOM controls remain the only writers. */
 export function mountWorkspace(api) {
@@ -129,8 +129,10 @@ export function mountWorkspace(api) {
     let source = preview.url;
     // Calendar tiles must not download a protected full-size SharePoint original.
     // Their lazy preview is independent; the open gallery keeps its original link.
-    if (preview.mediaId && new URL(source, win.location.href).hostname.endsWith('.sharepoint.com')) source = MEDIA_PREVIEW_PLACEHOLDER;
-    return `<img class="v2-background-photo" src="${esc(source)}"${preview.mediaId ? ` data-lazy-media-id="${esc(preview.mediaId)}" data-lazy-media-revision="${esc(preview.revision)}"` : ''} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+    // previewFor has already validated the inline JPEG.
+    const needsPreview = preview.mediaId && !source.startsWith('data:image/jpeg;base64,');
+    if (needsPreview && new URL(source, win.location.href).hostname.endsWith('.sharepoint.com')) source = MEDIA_PREVIEW_PLACEHOLDER;
+    return `<img class="v2-background-photo" src="${esc(source)}"${needsPreview ? ` data-lazy-media-id="${esc(preview.mediaId)}" data-lazy-media-revision="${esc(preview.revision)}"` : ''} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
   }
   function publicationNavigation(item) {
     const neighbours = publicationNeighbours(publications(), item.id);
